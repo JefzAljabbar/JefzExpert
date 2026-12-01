@@ -50,6 +50,7 @@ button:active{background:var(--ln)}
 #spl.drag i{background:var(--am)}
 .tb button.on{background:var(--ok);border-color:var(--ok)}
 #bMan{flex:none;min-width:44px}
+.tb button:disabled{opacity:.4}#bUndo,#bRedo{min-width:42px;font-size:18px;padding:0 8px}
 #fdd{position:fixed;z-index:60;min-width:170px;max-width:86vw;max-height:45vh;overflow:auto;background:var(--pn);border:1px solid #3b4d64;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.55)}
 #fdd .fi{padding:11px 14px;border-top:1px solid var(--ln);font:13px ui-monospace,Menlo,Consolas,monospace;color:#8fe8c0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #fdd .fi:first-child{border-top:0}#fdd .fi:active{background:rgba(255,255,255,.08)}#fdd .mu{padding:11px 14px}
@@ -111,7 +112,7 @@ button:active{background:var(--ln)}
 </div>
 <div id="st"><span id="inf"></span><span id="msg"></span><button id="bTb" aria-label="Sembunyikan tab bawah" title="Tab bawah">&#9662;</button></div>
 <div class="tb">
-  <input id="nm" aria-label="Nama file" placeholder="NamaEA" style="width:120px">
+  <input id="nm" aria-label="Nama file" placeholder="NamaEA" style="width:120px"><button id="bUndo" aria-label="Undo" title="Undo" disabled>&#8630;</button><button id="bRedo" aria-label="Redo" title="Redo" disabled>&#8631;</button>
   <button id="bPre">Preset</button><button id="bFn">Fungsi</button><button id="bHint" class="on" aria-label="Tampilkan/sembunyikan petunjuk">Petunjuk</button><button id="bIE">Impor/Ekspor</button>
   <button id="bChk">Error</button><button id="bCopy">Salin</button><button id="bSave" class="ok">Simpan .mq4</button>
 </div>
@@ -878,6 +879,20 @@ if(S.name==='JefzGrid')S.name='';cm.setValue(S.code||SN['Kerangka EA kosong']);$
 function info(){$('#inf').textContent=cm.lineCount()+' baris'}
 cm.on('change',function(){S.code=cm.getValue();persist();info()});info();
 $('#nm').addEventListener('input',function(){S.name=this.value;persist()});
+/* undo / redo sendiri (riwayat snapshot, tidak bergantung undo bawaan browser) */
+var H={u:[],r:[],c:null,t:0,ap:false},bU=$('#bUndo'),bR=$('#bRedo');
+function hSnap(){return{v:ta.value,s:ta.selectionStart,e:ta.selectionEnd}}
+function hBtn(){bU.disabled=!H.u.length;bR.disabled=!H.r.length}
+H.c=hSnap();
+cm.on('change',function(){if(H.ap)return;var now=Date.now();
+  if(H.c&&H.c.v!==ta.value){if(now-H.t>700||!H.u.length){H.u.push(H.c);if(H.u.length>100)H.u.shift()}H.t=now;H.r=[]}
+  H.c=hSnap();hBtn()});
+function hGo(from,to){if(!from.length)return;var cur=hSnap(),x=from.pop();to.push(cur);H.ap=true;
+  ta.value=x.v;ta.setSelectionRange(x.s,x.e);fireCh();paint();H.ap=false;H.c=x;H.t=0;
+  var y=(x.v.slice(0,x.s).split('\n').length-1)*LH;if(y<ta.scrollTop||y>ta.scrollTop+ta.clientHeight-LH*2)ta.scrollTop=Math.max(0,y-ta.clientHeight/3);
+  paint();hBtn()}
+[bU,bR].forEach(function(b){b.addEventListener('pointerdown',function(e){e.preventDefault()})});
+bU.addEventListener('click',function(){hGo(H.u,H.r)});bR.addEventListener('click',function(){hGo(H.r,H.u)});
 function fname(){return (S.name||'EA').replace(/[^\w-]/g,'_')+'.mq4'}
 
 /* ---------- parser fungsi ---------- */
