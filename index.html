@@ -1031,7 +1031,7 @@ function fnDDout(e){var d=$('#fdd');if(d&&!d.contains(e.target)&&e.target!==$('#
 function fnDD(){if($('#fdd')){fnDDclose();return}
   var F=fns(),b=$('#bFn').getBoundingClientRect(),d=el('div',{id:'fdd'});
   if(!F.length)d.appendChild(el('div',{className:'mu',textContent:'Belum ada fungsi.'}));
-  F.forEach(function(f){d.appendChild(el('div',{className:'fi',textContent:f.name,onclick:function(){fnDDclose();var go=function(){cm.setCursor(cm.posFromIndex(f.start))};cm.focus();go();setTimeout(go,150)}}))});
+  F.forEach(function(f){d.appendChild(el('div',{className:'fi',textContent:f.name,onclick:function(){fnDDclose();var go=function(){cm.setCursor(cm.posFromIndex(f.start))};ta.setAttribute('inputmode','none');ta.focus({preventScroll:true});go();setTimeout(go,150);ta.addEventListener('pointerdown',function(){ta.removeAttribute('inputmode')},{once:true})}}))});
   document.body.appendChild(d);
   var w=d.offsetWidth;d.style.left=Math.max(6,Math.min(b.left,window.innerWidth-w-6))+'px';d.style.bottom=(window.innerHeight-b.top+6)+'px';
   document.addEventListener('pointerdown',fnDDout,true)}
