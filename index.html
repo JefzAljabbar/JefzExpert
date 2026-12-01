@@ -44,8 +44,13 @@ button:active{background:var(--ln)}
 #vs{width:36px;position:relative;touch-action:none;background:#0f151e;border-radius:8px;flex:none}
 #vs::before{content:"";position:absolute;left:50%;top:8px;bottom:8px;width:2px;background:var(--ln);transform:translateX(-50%)}
 #vk{position:absolute;left:3px;right:3px;top:50%;height:24px;border-radius:7px;background:var(--am);transform:translateY(-50%)}
-#spl{height:18px;display:flex;align-items:center;justify-content:center;touch-action:none;background:#101722;border-bottom:1px solid var(--ln);flex:none}
-#spl i{width:48px;height:4px;border-radius:2px;background:var(--mu)}
+#spl{position:relative;z-index:40;height:18px;display:flex;align-items:center;justify-content:center;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;background:#101722;border-bottom:1px solid var(--ln);flex:none}
+#spl::before{content:"";position:absolute;left:0;right:0;top:-6px;bottom:-14px}
+#spl i{width:48px;height:4px;border-radius:2px;background:var(--mu);pointer-events:none}
+#spl.drag i{background:var(--am)}
+.tb button.on{background:var(--ok);border-color:var(--ok)}
+#bMan{flex:none;min-width:44px}
+#st{align-items:center}#bTb{flex:none;min-height:26px;min-width:44px;padding:0 12px;font-size:13px;line-height:1}
 #wrap :focus-visible{outline:none!important}
 .rw{display:flex;gap:6px;align-items:center;margin-top:5px;flex-wrap:wrap}
 .rw>button{flex:1 1 auto}
@@ -90,18 +95,18 @@ button:active{background:var(--ln)}
   <canvas id="cq"></canvas>
   <div id="sx"></div><div id="er"></div>
   <div class="rw"><button id="sm">-</button><button id="sp">+</button><select id="ss" aria-label="Langkah (poin)"><option>1</option><option selected>10</option><option>100</option><option>1000</option></select><span class="mu">Kecepatan</span><input id="sv" type="range" min="1" max="200" value="20" aria-label="Kecepatan"><span id="svl" class="mu">20/dtk</span></div>
-  <div class="rw"><button id="bReset">Reset</button><button id="bBack">&laquo; Order</button><button id="bPlay">Play</button><button id="bFwd">Order &raquo;</button><button id="bAuto" class="on">Auto</button><button id="zo">Zoom -</button><button id="zi">Zoom +</button><button id="bSet">Setelan</button><button id="bLog">Log</button></div>
-  <div class="rw"><input id="ml" type="number" inputmode="decimal" step="0.01" min="0.01" value="0.01" aria-label="Lot manual"><button id="mb" class="bb">Buy</button><button id="ms" class="bs">Sell</button><button id="mc">Tutup semua</button></div>
+  <div class="rw"><button id="bReset">Reset</button><button id="bBack">&laquo; Order</button><button id="bPlay">Play</button><button id="bFwd">Order &raquo;</button><button id="bAuto" class="on">Auto</button><button id="zo">Zoom -</button><button id="zi">Zoom +</button><button id="bSet">Setelan</button><button id="bLog">Log</button><button id="bMan" aria-label="Tampilkan order manual" title="Order manual">&#9662;</button></div>
+  <div class="rw" id="mr" style="display:none"><input id="ml" type="number" inputmode="decimal" step="0.01" min="0.01" value="0.01" aria-label="Lot manual"><button id="mb" class="bb">Buy</button><button id="ms" class="bs">Sell</button><button id="mc">Tutup semua</button></div>
 </div>
 <div id="spl" role="separator" aria-label="Geser untuk ubah ukuran"><i></i></div>
 <div id="wrap">
   <div id="edbox"><pre id="lnr" aria-hidden="true"></pre><pre id="hl" aria-hidden="true"></pre><textarea id="ed" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" wrap="off" aria-label="Editor MQL4"></textarea></div>
   <div id="pop"><div id="ph"></div><div id="sg"></div></div>
 </div>
-<div id="st"><span id="inf"></span><span id="msg"></span></div>
+<div id="st"><span id="inf"></span><span id="msg"></span><button id="bTb" aria-label="Sembunyikan tab bawah" title="Tab bawah">&#9662;</button></div>
 <div class="tb">
   <input id="nm" aria-label="Nama file" placeholder="NamaEA" style="width:120px">
-  <button id="bPre">Preset</button><button id="bFn">Fungsi</button><button id="bIE">Impor/Ekspor</button>
+  <button id="bPre">Preset</button><button id="bFn">Fungsi</button><button id="bHint" class="on" aria-label="Tampilkan/sembunyikan petunjuk">Petunjuk</button><button id="bIE">Impor/Ekspor</button>
   <button id="bChk">Error</button><button id="bCopy">Salin</button><button id="bSave" class="ok">Simpan .mq4</button>
 </div>
 <div id="ov"><div id="md" role="dialog" aria-modal="true"></div></div>
@@ -110,7 +115,7 @@ button:active{background:var(--ln)}
 (function(){
 'use strict';
 var $=function(s){return document.querySelector(s)};
-var K='jefzexpert.v3',S={name:'JefzGrid',code:'',presets:{},lib:{}};
+var K='jefzexpert.v3',S={name:'',code:'',presets:{},lib:{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem(K)||localStorage.getItem('jefzexpert.v2')||'{}'))}catch(e){}
 S.presets=S.presets||{};S.lib=S.lib||{};
 function persist(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
@@ -863,7 +868,7 @@ var cm={
   on:function(e,f){if(e==='change')lsn.push(f)}};
 ta.addEventListener('input',function(){fireCh();paint()});
 ta.addEventListener('keydown',function(e){if(e.key==='Tab'){e.preventDefault();edit(ta.selectionStart,ta.selectionEnd,'   ')}});
-cm.setValue(S.code||SN['Kerangka EA kosong']);$('#nm').value=S.name;
+if(S.name==='JefzGrid')S.name='';cm.setValue(S.code||SN['Kerangka EA kosong']);$('#nm').value=S.name||'';
 function info(){$('#inf').textContent=cm.lineCount()+' baris'}
 cm.on('change',function(){S.code=cm.getValue();persist();info()});info();
 $('#nm').addEventListener('input',function(){S.name=this.value;persist()});
@@ -961,12 +966,12 @@ function renderPresets(){modal('Preset kode',function(m){
     if(ghOn())ghSync().then(function(){if(!/^GitHub:/.test($('#msg').textContent))say('Preset disimpan & tersinkron ke GitHub: '+n,'var(--ok)')});afterChange()}));
   m.appendChild(el('h3',{textContent:'Bawaan',style:'margin-top:12px'}));
   BI.forEach(function(b){m.appendChild(el('div',{className:'r'},[el('span',{textContent:b.n}),
-    b.t==='ea'?btn('Muat',async function(){if(cm.getValue().trim()&&!(await ask('Ganti isi editor dengan "'+b.n+'"? Kode sekarang tertimpa.'))){renderPresets();return}cm.setValue(b.c);close()})
+    b.t==='ea'?btn('Muat',async function(){if(cm.getValue().trim()&&!(await ask('Ganti isi editor dengan "'+b.n+'"? Kode sekarang tertimpa.'))){renderPresets();return}cm.setValue(b.c);S.name=b.n;$('#nm').value=b.n;persist();close()})
              :btn('Sisipkan',function(){put('\n'+b.c+'\n')})]))});
   m.appendChild(el('h3',{textContent:'Preset saya',style:'margin-top:12px'}));
   var ks=Object.keys(S.presets);if(!ks.length)m.appendChild(el('div',{className:'mu',textContent:'Belum ada.'}));
   ks.forEach(function(k){m.appendChild(el('div',{className:'r'},[el('span',{textContent:k}),
-    btn('Muat',async function(){if(cm.getValue().trim()&&!(await ask('Ganti isi editor dengan "'+k+'"? Kode sekarang tertimpa.'))){renderPresets();return}cm.setValue(S.presets[k]);close()}),
+    btn('Muat',async function(){if(cm.getValue().trim()&&!(await ask('Ganti isi editor dengan "'+k+'"? Kode sekarang tertimpa.'))){renderPresets();return}cm.setValue(S.presets[k]);S.name=k;$('#nm').value=k;persist();close()}),
     btn('Hapus',async function(){if(await ask('Hapus preset "'+k+'"?'+(ghOn()?' Di GitHub juga ikut terhapus.':''),'Ya, hapus')){delete S.presets[k];(S.gp=S.gp||{})[k]=0;persist();afterChange();return}renderPresets()})]))})})}
 if(ghOn())ghSync(true);
 
@@ -1081,6 +1086,7 @@ function callCtx(code,c){var st=[],i=0;
 function popups(code,c,sel){
   var pop=$('#pop'),sg=$('#sg'),ph=$('#ph'),show=false;
   ph.style.display='none';sg.style.display='none';
+  if(S.hint===false){pop.style.display='none';return}
   if(!sel&&ready&&document.activeElement===ta){
     var h=callCtx(code,c),sig=h?sigOf(h.name):null;
     if(h&&sig){var ps=sig.split(',').map(function(x){return x.trim()});ph.textContent='';
@@ -1262,10 +1268,10 @@ $('#zi').addEventListener('click',function(){applyZoom(zoom*1.25)});$('#zo').add
 var spl=$('#spl'),pvw=$('#pvw');
 function setH(h){h=Math.max(50,Math.min(h,Math.round(window.innerHeight*.65)));pvw.style.setProperty('--pvh',h+'px');S.pvh=h}
 if(S.pvh)setH(S.pvh);
-spl.addEventListener('pointerdown',function(e){try{spl.setPointerCapture(e.pointerId)}catch(x){}spl._y=e.clientY;spl._h=pvw.offsetHeight});
+spl.addEventListener('pointerdown',function(e){e.preventDefault();try{spl.setPointerCapture(e.pointerId)}catch(x){}spl._y=e.clientY;spl._h=pvw.offsetHeight;spl.classList.add('drag')});
 spl.addEventListener('pointermove',function(e){if(spl._y==null)return;setH(spl._h+e.clientY-spl._y);draw()});
-function sup(){if(spl._y!=null){spl._y=null;persist();if(cm.refresh)cm.refresh()}}
-spl.addEventListener('pointerup',sup);spl.addEventListener('pointercancel',sup);
+function sup(){spl.classList.remove('drag');if(spl._y!=null){spl._y=null;persist();if(cm.refresh)cm.refresh()}}
+spl.addEventListener('pointerup',sup);spl.addEventListener('pointercancel',sup);spl.addEventListener('lostpointercapture',sup);
 
 function step(dir){if(busy)return;setAuto(false);manualAdv(eng.bid+dir*$('#ss').value*sim.point)}
 $('#sm').addEventListener('click',function(){step(-1)});$('#sp').addEventListener('click',function(){step(1)});
@@ -1275,6 +1281,9 @@ $('#bAuto').addEventListener('click',function(){setAuto(!auto)});
 $('#bBack').addEventListener('click',back);$('#bFwd').addEventListener('click',fwd);
 $('#bSet').addEventListener('click',setUI);$('#bLog').addEventListener('click',logUI);
 $('#mb').addEventListener('click',function(){manualAct('buy')});$('#ms').addEventListener('click',function(){manualAct('sell')});$('#mc').addEventListener('click',function(){manualAct('close')});
+var bMan=$('#bMan'),mr=$('#mr');bMan.addEventListener('click',function(){var on=mr.style.display==='none';mr.style.display=on?'flex':'none';bMan.innerHTML=on?'&#9652;':'&#9662;';bMan.setAttribute('aria-label',on?'Sembunyikan order manual':'Tampilkan order manual');draw()});
+var bTb=$('#bTb'),tbEl=document.querySelector('.tb');bTb.addEventListener('click',function(){var hide=tbEl.style.display!=='none';tbEl.style.display=hide?'none':'';bTb.innerHTML=hide?'&#9652;':'&#9662;';bTb.setAttribute('aria-label',hide?'Tampilkan tab bawah':'Sembunyikan tab bawah');draw();if(cm.refresh)cm.refresh()});
+var bHint=$('#bHint');bHint.classList.toggle('on',S.hint!==false);bHint.addEventListener('click',function(){S.hint=S.hint===false;persist();bHint.classList.toggle('on',S.hint!==false);if(window.__jz)window.__jz.paint()});
 $('#bReset').addEventListener('click',async function(){if(pos>0&&!(await ask('Reset simulasi? Pergerakan harga yang direkam dihapus.','Ya, reset')))return;reset()});
 window.addEventListener('resize',function(){draw();if(cm.refresh)cm.refresh()});
 if(window.ResizeObserver)new ResizeObserver(function(){draw()}).observe(cvEl);
