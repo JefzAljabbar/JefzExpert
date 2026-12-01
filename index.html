@@ -953,8 +953,6 @@ function ghStatus(){return ghOn()?'GitHub: '+GH.owner+'/'+GH.repo:'GitHub belum 
 
 /* ---------- preset ---------- */
 var BI=[{n:'Kerangka EA kosong',t:'ea',c:SN['Kerangka EA kosong']},{n:'Grid + Marti + Trailing (EA lengkap)',t:'ea',c:defaultEA()}];
-(function(){var d=defaultEA();fns(d).forEach(function(f){if(f.name!=='OnInit'&&f.name!=='OnTick')BI.push({n:f.name+'()',t:'fn',c:d.slice(f.start,f.end)})});
-  Object.keys(SN).forEach(function(k){if(k!=='Kerangka EA kosong')BI.push({n:k,t:'fn',c:SN[k]})})})();
 function presetOpen(){return $('#ov').classList.contains('on')&&($('#md h3')||{}).textContent==='Preset kode'}
 function presetUI(){renderPresets();if(ghOn())ghSync().then(function(ch){if(ch&&presetOpen())renderPresets()})}
 function afterChange(){renderPresets();if(ghOn())ghSync().then(function(){if(presetOpen())renderPresets()})}
@@ -964,15 +962,16 @@ function renderPresets(){modal('Preset kode',function(m){
     btn(ghOn()?'Atur':'Sambungkan',ghUI)]));
   m.appendChild(btn('Simpan kode sekarang sebagai preset',async function(){var n=await nameBox('Nama preset',S.name);if(!n){renderPresets();return}if(S.presets[n]&&!(await ask('Preset "'+n+'" sudah ada. Timpa?'))){renderPresets();return}S.presets[n]=cm.getValue();(S.gp=S.gp||{})[n]=1;persist();say('Preset disimpan: '+n+(ghOn()?' (menyinkron ke GitHub...)':''),'var(--ok)');
     if(ghOn())ghSync().then(function(){if(!/^GitHub:/.test($('#msg').textContent))say('Preset disimpan & tersinkron ke GitHub: '+n,'var(--ok)')});afterChange()}));
-  m.appendChild(el('h3',{textContent:'Bawaan',style:'margin-top:12px'}));
-  BI.forEach(function(b){m.appendChild(el('div',{className:'r'},[el('span',{textContent:b.n}),
+  m.appendChild(el('h3',{textContent:'Preset saya',style:'margin:12px 0 4px;padding:6px 10px;border-radius:8px;background:rgba(47,165,122,.2);color:#8fe8c0'}));
+  var ks=Object.keys(S.presets);if(!ks.length)m.appendChild(el('div',{className:'mu',textContent:'Belum ada.'}));
+  ks.forEach(function(k){m.appendChild(el('div',{className:'r',style:'border-left:3px solid #2fa57a;padding-left:8px'},[el('span',{textContent:k}),
+    btn('Muat',async function(){if(cm.getValue().trim()&&!(await ask('Ganti isi editor dengan "'+k+'"? Kode sekarang tertimpa.'))){renderPresets();return}cm.setValue(S.presets[k]);S.name=k;$('#nm').value=k;persist();close()}),
+    btn('Hapus',async function(){if(await ask('Hapus preset "'+k+'"?'+(ghOn()?' Di GitHub juga ikut terhapus.':''),'Ya, hapus')){delete S.presets[k];(S.gp=S.gp||{})[k]=0;persist();afterChange();return}renderPresets()})]))});
+  m.appendChild(el('h3',{textContent:'Bawaan',style:'margin:14px 0 4px;padding:6px 10px;border-radius:8px;background:rgba(227,167,60,.2);color:#ffd479'}));
+  BI.forEach(function(b){m.appendChild(el('div',{className:'r',style:'border-left:3px solid #e3a73c;padding-left:8px'},[el('span',{textContent:b.n}),
     b.t==='ea'?btn('Muat',async function(){if(cm.getValue().trim()&&!(await ask('Ganti isi editor dengan "'+b.n+'"? Kode sekarang tertimpa.'))){renderPresets();return}cm.setValue(b.c);S.name=b.n;$('#nm').value=b.n;persist();close()})
              :btn('Sisipkan',function(){put('\n'+b.c+'\n')})]))});
-  m.appendChild(el('h3',{textContent:'Preset saya',style:'margin-top:12px'}));
-  var ks=Object.keys(S.presets);if(!ks.length)m.appendChild(el('div',{className:'mu',textContent:'Belum ada.'}));
-  ks.forEach(function(k){m.appendChild(el('div',{className:'r'},[el('span',{textContent:k}),
-    btn('Muat',async function(){if(cm.getValue().trim()&&!(await ask('Ganti isi editor dengan "'+k+'"? Kode sekarang tertimpa.'))){renderPresets();return}cm.setValue(S.presets[k]);S.name=k;$('#nm').value=k;persist();close()}),
-    btn('Hapus',async function(){if(await ask('Hapus preset "'+k+'"?'+(ghOn()?' Di GitHub juga ikut terhapus.':''),'Ya, hapus')){delete S.presets[k];(S.gp=S.gp||{})[k]=0;persist();afterChange();return}renderPresets()})]))})})}
+})}
 if(ghOn())ghSync(true);
 
 /* ---------- fungsi ---------- */
