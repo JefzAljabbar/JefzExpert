@@ -74,7 +74,7 @@ button:active{background:var(--ln)}
 #er{color:var(--er);font-size:13px;margin-top:4px;white-space:pre-line}
 #edbox{position:absolute;inset:0;overflow:hidden;background:#0f151e;--lw:38px}
 #lnr,#hl,#ed{position:absolute;top:0;bottom:0;margin:0;border:0;font:13px/19.5px ui-monospace,Menlo,Consolas,"Roboto Mono",monospace;tab-size:3;white-space:pre;letter-spacing:0;word-spacing:0}
-#lnr{left:0;width:var(--lw);padding:10px 8px 40px 0;text-align:right;color:#6f7f93;overflow:hidden;border-right:1px solid var(--ln);user-select:none}
+#lnr{left:0;width:var(--lw);padding:10px 8px 40px 0;text-align:right;color:#6f7f93;overflow:hidden;border-right:1px solid var(--ln);user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
 #hl,#ed{left:var(--lw);right:0;width:calc(100% - var(--lw));padding:10px 14px 40px 10px}
 #hl{overflow:hidden;color:#e7ecf3;pointer-events:none}
 #ed{overflow:auto;resize:none;background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:#e7ecf3;outline:none;scrollbar-width:none}
@@ -892,6 +892,13 @@ function hGo(from,to){if(!from.length)return;var cur=hSnap(),x=from.pop();to.pus
   var y=(x.v.slice(0,x.s).split('\n').length-1)*LH;if(y<ta.scrollTop||y>ta.scrollTop+ta.clientHeight-LH*2)ta.scrollTop=Math.max(0,y-ta.clientHeight/3);
   paint();hBtn()}
 [bU,bR].forEach(function(b){b.addEventListener('pointerdown',function(e){e.preventDefault()})});
+lnr.style.pointerEvents='auto';lnr.style.cursor='pointer';lnr.style.webkitTapHighlightColor='transparent';
+lnr.addEventListener('pointerdown',function(e){e.preventDefault()});
+lnr.addEventListener('click',function(e){lnr.scrollTop=ta.scrollTop;var cs=getComputedStyle(lnr),lh=parseFloat(cs.lineHeight)||LH,pt=parseFloat(cs.paddingTop)||0,
+  L=ta.value.split('\n'),i=Math.floor((e.clientY-lnr.getBoundingClientRect().top+lnr.scrollTop-pt)/lh);i=Math.max(0,Math.min(L.length-1,i));
+  var a=0;for(var j=0;j<i;j++)a+=L[j].length+1;var b=a+L[i].length+(i<L.length-1?1:0);
+  if(document.activeElement!==ta){ta.setAttribute('inputmode','none');ta.addEventListener('pointerdown',function(){ta.removeAttribute('inputmode')},{once:true})}
+  var y=ta.scrollTop;ta.focus({preventScroll:true});ta.scrollTop=y;ta.setSelectionRange(a,b);ta.scrollTop=y;paint()});
 bU.addEventListener('click',function(){hGo(H.u,H.r)});bR.addEventListener('click',function(){hGo(H.r,H.u)});
 function fname(){return (S.name||'EA').replace(/[^\w-]/g,'_')+'.mq4'}
 
@@ -982,7 +989,7 @@ function ghStatus(){return ghOn()?'GitHub: '+GH.owner+'/'+GH.repo:'GitHub belum 
 
 /* ---------- preset ---------- */
 var BI=[{n:'Kerangka EA kosong',t:'ea',c:SN['Kerangka EA kosong']},{n:'Grid + Marti + Trailing (EA lengkap)',t:'ea',c:defaultEA()}];
-function ordered(o,key){var q=(S.ord&&S.ord[key])||[],h=Object.prototype.hasOwnProperty,r=q.filter(function(k){return h.call(o,k)});Object.keys(o).forEach(function(k){if(r.indexOf(k)<0)r.push(k)});return r}
+function ordered(o,key){var q=(S.ord&&S.ord[key])||[],h=Object.prototype.hasOwnProperty,r=q.filter(function(k,i){return h.call(o,k)&&q.indexOf(k)===i});Object.keys(o).forEach(function(k){if(r.indexOf(k)<0)r.push(k)});return r}
 function sortable(box,done){[].forEach.call(box.querySelectorAll('.dh'),function(h){h.addEventListener('pointerdown',function(e){e.preventDefault();var row=h.parentNode,md=$('#md');try{box.setPointerCapture(e.pointerId)}catch(x){}row.classList.add('mv');
   function mv(ev){var rs=[].filter.call(box.children,function(r){return r!==row}),af=null;
     for(var i=0;i<rs.length;i++){var b=rs[i].getBoundingClientRect();if(ev.clientY<b.top+b.height/2){af=rs[i];break}}
@@ -990,16 +997,33 @@ function sortable(box,done){[].forEach.call(box.querySelectorAll('.dh'),function
     var r=md.getBoundingClientRect();if(ev.clientY<r.top+40)md.scrollTop-=10;else if(ev.clientY>r.bottom-40)md.scrollTop+=10}
   function up(){box.removeEventListener('pointermove',mv);box.removeEventListener('pointerup',up);box.removeEventListener('pointercancel',up);row.classList.remove('mv');done([].map.call(box.children,function(r){return r.getAttribute('data-k')}))}
   box.addEventListener('pointermove',mv);box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up)})})}
-function snipUI(){modal('Tempel potongan kode',function(m){
-  var n=el('input',{placeholder:'Nama potongan (kosongkan = otomatis)',autocomplete:'off',autocapitalize:'off',spellcheck:false});n.style.cssText='width:100%';
-  var t=el('textarea',{placeholder:'Tempel fungsi / kode di sini',rows:10,spellcheck:false,autocapitalize:'off',autocomplete:'off'});
-  m.appendChild(n);m.appendChild(t);
-  m.appendChild(el('div',{className:'bt'},[btn('Batal',renderPresets),
-    btn('Tempel',async function(){try{t.value=await navigator.clipboard.readText()}catch(e){say('Clipboard tidak bisa dibaca, tempel manual di kotak.','var(--er)')}}),
-    btn('Simpan',async function(){var c=t.value.trim();if(!c){say('Kode masih kosong.','var(--er)');return}
-      var f=fns(c)[0],k=n.value.trim()||(f?f.name:'Potongan '+(Object.keys(S.lib).length+1));
-      if(S.lib[k]!==undefined&&!(await ask('Potongan "'+k+'" sudah ada. Timpa?'))){snipUI();return}
-      S.lib[k]=c;(S.lp=S.lp||{})[k]=1;persist();say('Potongan disimpan: '+k,'var(--ok)');afterChange()},'ok')]))})}
+async function pasteTo(t,hn){var txt='',P=window.Capacitor&&window.Capacitor.Plugins;hn.textContent='';
+  try{if(P&&P.Clipboard&&P.Clipboard.read){var r=await P.Clipboard.read();txt=(r&&r.value)||''}}catch(e){}
+  if(!txt)try{txt=await navigator.clipboard.readText()}catch(e){}
+  if(!txt){t.focus();var ok=false;try{ok=document.execCommand('paste')}catch(e){}
+    if(!ok)hn.textContent='Clipboard tidak bisa dibaca langsung oleh aplikasi. Ketuk kotak kode, lalu pilih Tempel atau ketuk salinan di bar clipboard keyboard.';
+    return}
+  t.focus();t.setRangeText(txt,t.selectionStart,t.selectionEnd,'end');t.dispatchEvent(new Event('input',{bubbles:true}))}
+function codeForm(o){modal(o.title,function(m){
+  var n=el('input',{value:o.name||'',placeholder:o.ph||'Nama',autocomplete:'off',autocapitalize:'off',spellcheck:false});n.style.cssText='width:100%';
+  var t=el('textarea',{value:o.code||'',placeholder:'Tempel atau ketik kode di sini',rows:12,spellcheck:false,autocapitalize:'off',autocomplete:'off'});
+  var hn=el('div',{className:'mu',style:'margin-top:6px;color:var(--er)'});
+  function auto(){if(o.auto){var f=fns(t.value)[0];n.placeholder=f?'Otomatis: '+f.name:o.ph}}
+  t.addEventListener('input',auto);t.addEventListener('paste',function(){setTimeout(auto,0)});auto();
+  m.appendChild(n);m.appendChild(t);m.appendChild(hn);
+  m.appendChild(el('div',{className:'bt'},[btn('Batal',o.back),btn('Tempel',function(){pasteTo(t,hn)}),
+    btn('Simpan',function(){o.save(n.value.trim(),t.value,hn)},'ok')]))})}
+function renOrd(key,a,b){var q=S.ord[key],i=q?q.indexOf(a):-1;if(i>=0){q[i]=b;S.op=1}}
+async function saveSnip(k0,nn,c,hn){if(!c.trim()){hn.textContent='Kode masih kosong.';return}
+  var f=fns(c)[0],k=nn||k0||(f?f.name:'Potongan '+(Object.keys(S.lib).length+1));
+  if(k!==k0&&S.lib[k]!==undefined&&!(await ask('Potongan "'+k+'" sudah ada. Timpa?'))){renderPresets();return}
+  if(k0&&k!==k0){delete S.lib[k0];(S.lp=S.lp||{})[k0]=0;renOrd('snip',k0,k)}
+  S.lib[k]=c;(S.lp=S.lp||{})[k]=1;persist();say('Potongan disimpan: '+k,'var(--ok)');afterChange()}
+async function savePreset(k0,nn,c,hn){if(!nn){hn.textContent='Nama tidak boleh kosong.';return}if(!c.trim()){hn.textContent='Kode masih kosong.';return}
+  if(nn!==k0&&S.presets[nn]!==undefined&&!(await ask('Preset "'+nn+'" sudah ada. Timpa?'))){renderPresets();return}
+  if(nn!==k0){delete S.presets[k0];(S.gp=S.gp||{})[k0]=0;renOrd('full',k0,nn)}
+  S.presets[nn]=c;(S.gp=S.gp||{})[nn]=1;persist();say('Preset disimpan: '+nn,'var(--ok)');afterChange()}
+function snipUI(){codeForm({title:'Tempel potongan kode',ph:'Nama potongan (kosongkan = otomatis)',auto:true,back:renderPresets,save:function(n,c,hn){saveSnip(null,n,c,hn)}})}
 function presetOpen(){return $('#ov').classList.contains('on')&&($('#md h3')||{}).textContent==='Preset kode'}
 function presetUI(){renderPresets();if(ghOn())ghSync().then(function(ch){if(ch&&presetOpen())renderPresets()})}
 function afterChange(){renderPresets();if(ghOn())ghSync().then(function(){if(presetOpen())renderPresets()})}
@@ -1018,6 +1042,7 @@ function renderPresets(){modal('Preset kode',function(m){
   var ks=ordered(S.presets,'full');if(!ks.length)bx.appendChild(el('div',{className:'mu',textContent:'Belum ada.'}));
   ks.forEach(function(k){bx.appendChild(prow(k,'#2fa57a',[
     btn('Muat',async function(){if(cm.getValue().trim()&&!(await ask('Ganti isi editor dengan "'+k+'"? Kode sekarang tertimpa.'))){renderPresets();return}cm.setValue(S.presets[k]);S.name=k;$('#nm').value=k;persist();close()}),
+    btn('Edit',function(){codeForm({title:'Edit preset',name:k,code:S.presets[k],ph:'Nama preset',back:renderPresets,save:function(n,c,hn){savePreset(k,n,c,hn)}})}),
     btn('Hapus',async function(){if(await ask('Hapus preset "'+k+'"?'+(ghOn()?' Di GitHub juga ikut terhapus.':''),'Ya, hapus')){delete S.presets[k];(S.gp=S.gp||{})[k]=0;persist();afterChange();return}renderPresets()})]))});
   sortable(bx,function(n){S.ord.full=n;S.op=1;persist();if(ghOn())ghSync(true)});
   m.appendChild(hd('Preset saya \u00b7 Potongan','#7cc7ff','rgba(90,169,255,.2)',14));
@@ -1025,6 +1050,7 @@ function renderPresets(){modal('Preset kode',function(m){
   var kz=ordered(S.lib,'snip');if(!kz.length)bz.appendChild(el('div',{className:'mu',textContent:'Belum ada. Pakai tombol Tempel di atas.'}));
   kz.forEach(function(k){bz.appendChild(prow(k,'#5aa9ff',[
     btn('Sisipkan',function(){put('\n'+S.lib[k]+'\n')}),
+    btn('Edit',function(){codeForm({title:'Edit potongan',name:k,code:S.lib[k],ph:'Nama potongan',auto:true,back:renderPresets,save:function(n,c,hn){saveSnip(k,n,c,hn)}})}),
     btn('Hapus',async function(){if(await ask('Hapus potongan "'+k+'"?'+(ghOn()?' Di GitHub juga ikut terhapus.':''),'Ya, hapus')){delete S.lib[k];(S.lp=S.lp||{})[k]=0;persist();afterChange();return}renderPresets()})]))});
   sortable(bz,function(n){S.ord.snip=n;S.op=1;persist();if(ghOn())ghSync(true)});
   m.appendChild(el('h3',{textContent:'Bawaan',style:'margin:14px 0 4px;padding:6px 10px;border-radius:8px;background:rgba(227,167,60,.2);color:#ffd479'}));
