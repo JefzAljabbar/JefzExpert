@@ -102,7 +102,7 @@ button:active{background:var(--ln)}
   <canvas id="cq"></canvas>
   <div id="sx"></div><div id="er"></div>
   <div class="rw"><button id="sm">-</button><button id="sp">+</button><select id="ss" aria-label="Langkah (poin)"><option>1</option><option selected>10</option><option>100</option><option>1000</option></select><span class="mu">Kecepatan</span><input id="sv" type="range" min="1" max="200" value="20" aria-label="Kecepatan"><span id="svl" class="mu">20/dtk</span></div>
-  <div class="rw"><button id="bReset">Reset</button><button id="bBack">&laquo; Order</button><button id="bPlay">Play</button><button id="bFwd">Order &raquo;</button><button id="bAuto" class="on">Auto</button><button id="zo">Zoom -</button><button id="zi">Zoom +</button><button id="bSet">Setelan</button><button id="bLog">Log</button><button id="bMan" aria-label="Tampilkan order manual" title="Order manual">&#9662;</button></div>
+  <div class="rw"><button id="bReset">Reset</button><button id="bBack">&laquo; Order</button><button id="bPlay">Play</button><button id="bFwd">Order &raquo;</button><button id="bAuto" class="on">Auto</button><button id="zo">Zoom -</button><button id="zi">Zoom +</button><button id="bSet">Setelan</button><button id="bLog">Log</button><button id="bUji" title="Uji beberapa hari dengan harga acak (seed)">Uji</button><button id="bMan" aria-label="Tampilkan order manual" title="Order manual">&#9662;</button></div>
   <div class="rw" id="mr" style="display:none"><input id="ml" type="number" inputmode="decimal" step="0.01" min="0.01" value="0.01" aria-label="Lot manual"><button id="mb" class="bb">Buy</button><button id="ms" class="bs">Sell</button><button id="mc">Tutup semua</button></div>
 </div>
 <div id="spl" role="separator" aria-label="Geser untuk ubah ukuran"><i></i></div>
@@ -112,12 +112,12 @@ button:active{background:var(--ln)}
 </div>
 <div id="st"><span id="inf"></span><span id="msg"></span><button id="bTb" aria-label="Sembunyikan tab bawah" title="Tab bawah">&#9662;</button></div>
 <div class="tb">
-  <input id="nm" aria-label="Nama file" placeholder="NamaEA" style="width:120px"><button id="bUndo" aria-label="Undo" title="Undo" disabled>&#8630;</button><button id="bRedo" aria-label="Redo" title="Redo" disabled>&#8631;</button>
+  <input id="nm" aria-label="Nama file" placeholder="NamaEA" style="width:120px"><button id="bMode" aria-label="Mode bahasa EA" title="Mode MQL4 / MQL5">MQL4</button><button id="bUndo" aria-label="Undo" title="Undo" disabled>&#8630;</button><button id="bRedo" aria-label="Redo" title="Redo" disabled>&#8631;</button>
   <button id="bPre">Preset</button><button id="bFn">Fungsi</button><button id="bHint" class="on" aria-label="Tampilkan/sembunyikan petunjuk">Petunjuk</button><button id="bIE">Impor/Ekspor</button>
   <button id="bChk">Error</button><button id="bCopy">Salin</button><button id="bSave" class="ok">Simpan .mq4</button>
 </div>
 <div id="ov"><div id="md" role="dialog" aria-modal="true"></div></div>
-<input id="file" type="file" accept=".mqh,.mq4,.txt" hidden>
+<input id="file" type="file" accept=".mqh,.mq4,.mq5,.txt" hidden>
 <script>
 (function(){
 'use strict';
@@ -379,6 +379,13 @@ function lint(c){
 
 /* ===== penerjemah MQL4 + mesin order (tanpa DOM) ===== */
 var MQL=(function(){
+var MODE=4;
+function tr5(src){var vars=[];
+  src=src.replace(/#include\s*<[^>\n]*>/g,function(x){return x.replace(/[^\n]/g,' ')});
+  src=src.replace(/\bCTrade\s+(\w+)\s*;/g,function(x,v){vars.push(v);return x.replace(/[^\n]/g,' ')});
+  vars.forEach(function(v){src=src.replace(new RegExp('\\b'+v+'\\.(\\w+)\\s*\\(','g'),function(x,m){var n='__T_'+m+'(',pad=x.length-n.length;return (pad>0?new Array(pad+1).join(' '):'')+n})});
+  return src}
+
 function W2(s){var o={};s.split(' ').forEach(function(w){o[w]=1});return o}
 var TYPES=W2('int double bool string datetime color void long uint char short float ulong'),INTS=W2('int long uint char short datetime color ulong bool');
 var OTHER=W2('iCustom iGator iBandsOnArray iEnvelopesOnArray iMAOnArray iMomentumOnArray iRSIOnArray iStdDevOnArray OrderCloseBy OrderSendAsync ArrayCopyRates ArrayCopySeries ArraySetAsSeries ArrayGetAsSeries CopyRates SymbolInfoTick TimeToStruct StructToTime EnumToString IndicatorBuffers IndicatorCounted IndicatorDigits IndicatorSetDouble IndicatorSetInteger IndicatorSetString IndicatorShortName SetIndexArrow SetIndexBuffer SetIndexDrawBegin SetIndexEmptyValue SetIndexLabel SetIndexShift SetIndexStyle SetLevelStyle SetLevelValue ChartTimePriceToXY ChartXYToTimePrice SeriesInfoInteger');
@@ -483,7 +490,7 @@ function co(t,v){if(t==='bool')return !!v;if(isI(t))return v==null||isNaN(v)?0:M
 function look(env,n){for(;env;env=env.up)if(n in env.v)return env.v[n];return null}
 function mr(x){return x<0?-Math.round(-x):Math.round(x)}
 var COLORS={};'AliceBlue F0F8FF,AntiqueWhite FAEBD7,Aqua 00FFFF,Aquamarine 7FFFD4,Beige F5F5DC,Bisque FFE4C4,Black 000000,BlanchedAlmond FFEBCD,Blue 0000FF,BlueViolet 8A2BE2,Brown A52A2A,BurlyWood DEB887,CadetBlue 5F9EA0,Chartreuse 7FFF00,Chocolate D2691E,Coral FF7F50,CornflowerBlue 6495ED,Cornsilk FFF8DC,Crimson DC143C,DarkBlue 00008B,DarkGoldenrod B8860B,DarkGray A9A9A9,DarkGreen 006400,DarkKhaki BDB76B,DarkOliveGreen 556B2F,DarkOrange FF8C00,DarkOrchid 9932CC,DarkSalmon E9967A,DarkSeaGreen 8FBC8F,DarkSlateBlue 483D8B,DarkSlateGray 2F4F4F,DarkTurquoise 00CED1,DarkViolet 9400D3,DeepPink FF1493,DeepSkyBlue 00BFFF,DimGray 696969,DodgerBlue 1E90FF,FireBrick B22222,ForestGreen 228B22,Gainsboro DCDCDC,Gold FFD700,Goldenrod DAA520,Gray 808080,Green 008000,GreenYellow ADFF2F,Honeydew F0FFF0,HotPink FF69B4,IndianRed CD5C5C,Indigo 4B0082,Ivory FFFFF0,Khaki F0E68C,Lavender E6E6FA,LavenderBlush FFF0F5,LawnGreen 7CFC00,LemonChiffon FFFACD,LightBlue ADD8E6,LightCoral F08080,LightCyan E0FFFF,LightGoldenrod FAFAD2,LightGray D3D3D3,LightGreen 90EE90,LightPink FFB6C1,LightSalmon FFA07A,LightSeaGreen 20B2AA,LightSkyBlue 87CEFA,LightSlateGray 778899,LightSteelBlue B0C4DE,LightYellow FFFFE0,Lime 00FF00,LimeGreen 32CD32,Linen FAF0E6,Magenta FF00FF,Maroon 800000,MediumAquamarine 66CDAA,MediumBlue 0000CD,MediumOrchid BA55D3,MediumPurple 9370DB,MediumSeaGreen 3CB371,MediumSlateBlue 7B68EE,MediumSpringGreen 00FA9A,MediumTurquoise 48D1CC,MediumVioletRed C71585,MidnightBlue 191970,MintCream F5FFFA,MistyRose FFE4E1,Moccasin FFE4B5,NavajoWhite FFDEAD,Navy 000080,OldLace FDF5E6,Olive 808000,OliveDrab 6B8E23,Orange FFA500,OrangeRed FF4500,Orchid DA70D6,PaleGoldenrod EEE8AA,PaleGreen 98FB98,PaleTurquoise AFEEEE,PaleVioletRed DB7093,PapayaWhip FFEFD5,PeachPuff FFDAB9,Peru CD853F,Pink FFC0CB,Plum DDA0DD,PowderBlue B0E0E6,Purple 800080,Red FF0000,RosyBrown BC8F8F,RoyalBlue 4169E1,SaddleBrown 8B4513,Salmon FA8072,SandyBrown F4A460,SeaGreen 2E8B57,Seashell FFF5EE,Sienna A0522D,Silver C0C0C0,SkyBlue 87CEEB,SlateBlue 6A5ACD,SlateGray 708090,Snow FFFAFA,SpringGreen 00FF7F,SteelBlue 4682B4,Tan D2B48C,Teal 008080,Thistle D8BFD8,Tomato FF6347,Turquoise 40E0D0,Violet EE82EE,Wheat F5DEB3,White FFFFFF,WhiteSmoke F5F5F5,Yellow FFFF00,YellowGreen 9ACD32'.split(',').forEach(function(x){var a=x.split(' '),h=parseInt(a[1],16),v=((h>>16)&255)+(((h>>8)&255)<<8)+((h&255)<<16);COLORS[a[0]]=v;COLORS['clr'+a[0]]=v});
-var IFN=W2('OrdersTotal OrdersHistoryTotal OrderType OrderTicket OrderMagicNumber OrderOpenTime OrderCloseTime OrderExpiration OrderSend AccountLeverage AccountNumber GetLastError TimeCurrent TimeLocal TimeGMT TimeHour TimeMinute TimeSeconds TimeDay TimeMonth TimeYear TimeDayOfWeek TimeDayOfYear Hour Minute Seconds Day Month Year DayOfWeek DayOfYear StringLen StringFind StringGetChar StringCompare ArraySize ArrayResize ArrayMaximum ArrayMinimum ArrayRange iHighest iLowest iBars iBarShift iTime Period GetTickCount MathRand SymbolsTotal ObjectsTotal UninitializeReason MessageBox');
+var IFN=W2('PositionsTotal PositionGetTicket OrderGetTicket PositionGetInteger OrderGetInteger OrdersTotal OrdersHistoryTotal OrderType OrderTicket OrderMagicNumber OrderOpenTime OrderCloseTime OrderExpiration OrderSend AccountLeverage AccountNumber GetLastError TimeCurrent TimeLocal TimeGMT TimeHour TimeMinute TimeSeconds TimeDay TimeMonth TimeYear TimeDayOfWeek TimeDayOfYear Hour Minute Seconds Day Month Year DayOfWeek DayOfYear StringLen StringFind StringGetChar StringCompare ArraySize ArrayResize ArrayMaximum ArrayMinimum ArrayRange iHighest iLowest iBars iBarShift iTime Period GetTickCount MathRand SymbolsTotal ObjectsTotal UninitializeReason MessageBox');
 
 /* ---- indikator ---- */
 function pf(b,a){switch(a){case 1:return b.o;case 2:return b.h;case 3:return b.l;case 4:return (b.h+b.l)/2;case 5:return (b.h+b.l+b.c)/3;case 6:return (b.h+b.l+2*b.c)/4}return b.c}
@@ -688,15 +695,45 @@ function builtins(E){var c=E.c,S=function(a){return Array.prototype.map.call(a,f
   f.StringFill=sref(function(s,a){var u=new Array(s.length+1).join(String.fromCharCode(a[0]));return{s:u,r:true}});
   f.StringSetChar=f.StringSetCharacter=sref(function(s,a){var i=a[0];if(i<0||i>=s.length)return{s:s,r:s};var u=s.slice(0,i)+String.fromCharCode(a[1])+s.slice(i+1);return{s:u,r:u}});
   g._LastError=function(){return E.err};g._StopFlag=function(){return false};g._UninitReason=function(){return 0};
+  var M5K={TRADE_RETCODE_DONE:10009,TRADE_RETCODE_REJECT:10006,TRADE_RETCODE_INVALID_VOLUME:10014,TRADE_RETCODE_INVALID_STOPS:10016,TRADE_RETCODE_NO_MONEY:10019,TRADE_RETCODE_ERROR:10011,
+    POSITION_TICKET:1,POSITION_TIME:2,POSITION_TYPE:3,POSITION_MAGIC:4,POSITION_VOLUME:10,POSITION_PRICE_OPEN:11,POSITION_PRICE_CURRENT:12,POSITION_SL:13,POSITION_TP:14,POSITION_COMMISSION:15,POSITION_SWAP:16,POSITION_PROFIT:17,POSITION_SYMBOL:20,POSITION_COMMENT:21,POSITION_TYPE_BUY:0,POSITION_TYPE_SELL:1,
+    ORDER_TICKET:101,ORDER_TIME_SETUP:102,ORDER_TYPE:103,ORDER_MAGIC:104,ORDER_VOLUME_INITIAL:110,ORDER_VOLUME_CURRENT:111,ORDER_PRICE_OPEN:112,ORDER_SL:113,ORDER_TP:114,ORDER_SYMBOL:120,ORDER_COMMENT:121,ORDER_TYPE_BUY:0,ORDER_TYPE_SELL:1,ORDER_TYPE_BUY_LIMIT:2,ORDER_TYPE_SELL_LIMIT:3,ORDER_TYPE_BUY_STOP:4,ORDER_TYPE_SELL_STOP:5,
+    ORDER_TIME_GTC:0,ORDER_FILLING_FOK:0,ORDER_FILLING_IOC:1,ORDER_FILLING_RETURN:2,INIT_FAILED:1};
+  function m5ok(b){E.m5res=b?10009:10006;return !!b}
+  function m5send(ty,v,p,sl,tp,cm){var t=E.send(ty,v,p,sl,tp,cm||'',E.m5mag);if(t<0){E.m5res=E.err===131?10014:E.err===134?10019:E.err===130?10016:10006;return false}E.m5tk=t;E.m5res=10009;return true}
+  var mk=function(o){return o.filter?o:[]},pos=function(){return E.o.filter(function(o){return o.type<2})},pend=function(){return E.o.filter(function(o){return o.type>1})};
+  var m5={
+    __T_SetExpertMagicNumber:function(m){E.m5mag=Math.trunc(m)||0},__T_SetDeviationInPoints:function(){},__T_SetTypeFilling:function(){},__T_SetAsyncMode:function(){},__T_SetMarginMode:function(){},
+    __T_Buy:function(v,s,p,sl,tp,cm){return m5send(0,v,0,sl,tp,cm)},__T_Sell:function(v,s,p,sl,tp,cm){return m5send(1,v,0,sl,tp,cm)},
+    __T_BuyStop:function(v,p,s,sl,tp,ty,ex,cm){return m5send(4,v,p,sl,tp,cm)},__T_SellStop:function(v,p,s,sl,tp,ty,ex,cm){return m5send(5,v,p,sl,tp,cm)},
+    __T_BuyLimit:function(v,p,s,sl,tp,ty,ex,cm){return m5send(2,v,p,sl,tp,cm)},__T_SellLimit:function(v,p,s,sl,tp,ty,ex,cm){return m5send(3,v,p,sl,tp,cm)},
+    __T_PositionClose:function(t){return m5ok(E.closeT(t,0))},__T_PositionClosePartial:function(t,v){return m5ok(E.closeT(t,v))},
+    __T_PositionModify:function(t,sl,tp){var o=E.find(t);return m5ok(!!o&&o.type<2&&E.modify(t,o.open,sl,tp))},
+    __T_OrderModify:function(t,p,sl,tp){return m5ok(E.modify(t,p,sl,tp))},__T_OrderDelete:function(t){return m5ok(E.del(t))},
+    __T_ResultRetcode:function(){return E.m5res},__T_ResultOrder:function(){return E.m5tk},__T_ResultDeal:function(){return E.m5tk},__T_ResultPrice:function(){return E.bid},__T_ResultComment:function(){return E.m5res===10009?'done':'error '+E.err},
+    PositionsTotal:function(){return pos().length},
+    PositionGetTicket:function(i){var a=pos()[i];E.sel=a||null;return a?a.tk:0},
+    PositionSelectByTicket:function(t){var o=E.find(t);if(o&&o.type<2){E.sel=o;return true}return false},
+    PositionSelect:function(sym){var a=pos()[0];E.sel=a||null;return !!a},
+    PositionGetDouble:function(id){var o=E.sel;if(!o)return 0;switch(id){case 10:return o.lots;case 11:return o.open;case 12:return o.type===0?E.bid:E.ask();case 13:return o.sl;case 14:return o.tp;case 17:return E.pl(o)}return 0},
+    PositionGetInteger:function(id){var o=E.sel;if(!o)return 0;switch(id){case 1:return o.tk;case 2:return o.time;case 3:return o.type;case 4:return o.magic}return 0},
+    PositionGetString:function(id){var o=E.sel;if(!o)return '';return id===20?c.sym:id===21?o.cmt:''},
+    OrdersTotal:function(){return pend().length},
+    OrderGetTicket:function(i){var a=pend()[i];E.sel=a||null;return a?a.tk:0},
+    OrderSelect:function(t){var o=E.find(t);if(o&&o.type>1){E.sel=o;return true}return false},
+    OrderGetDouble:function(id){var o=E.sel;if(!o)return 0;return id===110||id===111?o.lots:id===112?o.open:id===113?o.sl:id===114?o.tp:0},
+    OrderGetInteger:function(id){var o=E.sel;if(!o)return 0;return id===101?o.tk:id===102?o.time:id===103?o.type:id===104?o.magic:0},
+    OrderGetString:function(id){var o=E.sel;if(!o)return '';return id===120?c.sym:id===121?o.cmt:''}};
+  if(MODE===5){Object.assign(k,M5K);Object.assign(f,m5);f.OrderSend=function(){throw err('MQL5: OrderSend(MqlTradeRequest) belum didukung tester, pakai CTrade',0,0,0)};delete f.OrderModify;delete f.OrderClose;delete f.OrderDelete}
   return{k:k,g:g,f:f,REF0:W2('StringReplace StringToUpper StringToLower StringTrimLeft StringTrimRight StringAdd StringInit StringFill StringSetChar StringSetCharacter')}}
 
 function Engine(c){this.c=c;this.reset()}
 var P=Engine.prototype;
-P.reset=function(){var c=this.c;this.bal=c.balance;this.bid=c.price;this.last=c.price;this.k=0;this.o=[];this.h=[];this.nt=1001;this.err=0;this.sel=null;this.ev=[];this.maxLot=0;this.nOpen=0;this.cmt='';this.log=[];this.halt=false;this.m1=[];this._ag={};this.gv={};this.objs={};this.timer=0;this.rs=12345;this._ser={}};
+P.reset=function(){var c=this.c;this.bal=c.balance;this.bid=c.price;this.last=c.price;this.k=0;this.o=[];this.h=[];this.nt=1001;this.err=0;this.sel=null;this.ev=[];this.maxLot=0;this.nOpen=0;this.cmt='';this.log=[];this.halt=false;this.m1=[];this._ag={};this.gv={};this.objs={};this.timer=0;this.rs=12345;this.sr=987654321;this.m5mag=0;this.m5res=0;this.m5tk=0;this._ser={}};
 P.say=function(t){this.log.push('t'+this.k+'  '+t);if(this.log.length>300)this.log.shift()};
 P.r=function(v){return +(+v).toFixed(this.c.digits)};
 P.ask=function(){return this.r(this.bid+this.c.spread*this.c.point)};
-P.slip=function(p){return this.r(p+(this.bid-this.last)*this.c.delay/1000)};
+P.slip=function(p){var d=Math.abs(this.bid-this.last)*this.c.delay/1000;if(this.c.slipOld)return this.r(p+(this.bid-this.last)*this.c.delay/1000);this.sr=(Math.imul(this.sr,1664525)+1013904223)>>>0;return this.r(p+(this.sr/4294967296*2-1)*d)};
 P.pl=function(o){return (o.type===0?this.bid-o.open:o.open-this.ask())*o.lots*this.c.contract};
 P.equity=function(){var s=this.bal,i;for(i=0;i<this.o.length;i++)if(this.o[i].type<2)s+=this.pl(this.o[i]);return s};
 P.used=function(){var s=0,i,o;for(i=0;i<this.o.length;i++){o=this.o[i];if(o.type<2)s+=o.lots*this.c.contract*o.open/this.c.leverage}return s};
@@ -772,14 +809,14 @@ function analyze(P,B,errs){
   P.gl.forEach(function(d){S_(d,[{}])});
   Object.keys(P.fn).forEach(function(k){var f=P.fn[k],sc={};f.ps.forEach(function(q){sc[q.n]=1});S_(f.body,[sc])});
   if(!P.fn.OnTick&&!P.fn.start)errs.push(Object.assign(err('Tidak ada fungsi OnTick() di kode',1,0,0),{kind:'error'}))}
-function check(src){var errs=[],Pg;
+function check(src){var errs=[],Pg;if(MODE===5)src=tr5(src);
   try{Pg=parse(src,errs)}catch(e){if(e.ln)errs.push(e);else throw e;Pg=null}
   errs.forEach(function(e){if(!e.kind)e.kind='error'});
   if(Pg)try{analyze(Pg,builtins({c:{}}),errs)}catch(e){}
   var seen={},out=[];errs.forEach(function(e){var key=e.pos+'|'+e.raw;if(!seen[key]){seen[key]=1;out.push({ln:e.ln||1,pos:e.pos||0,len:e.len||0,msg:e.raw||e.message,kind:e.kind||'error'})}});
   out.sort(function(a,b){return a.pos-b.pos});return out}
 
-function load(src,E){
+function load(src,E){if(MODE===5)src=tr5(src);
   var errs=[],PG=parse(src,errs);if(errs.length)throw errs[0];
   var G={v:Object.create(null),up:null},steps=0,depth=0,LIM=3e6,curLn=0,B=builtins(E),BRK={},CNT={};
   function cell(t,v){return{t:t,v:v}}
@@ -844,8 +881,9 @@ function load(src,E){
       case 'brk':return BRK;case 'cnt':return CNT}}
   PG.gl.forEach(function(d){ex(d,G)});
   return{has:function(n){return !!PG.fn[n]},run:function(n){steps=0;depth=0;try{return call({n:n,a:[],ln:0},G)}catch(e){if(e.raw!==undefined)throw e;throw err('Kesalahan internal: '+(e.message||e),curLn)}}}}
-function names(){var B=builtins({c:{}});return{f:Object.keys(B.f),k:Object.keys(B.k).filter(function(n){return n!=='true'&&n!=='false'&&!(n in COLORS&&n.indexOf('clr')!==0)}),g:Object.keys(B.g)}}
-return{Engine:Engine,load:load,parse:parse,check:check,names:names}})();
+function names(){var B=builtins({c:{}});return{f:Object.keys(B.f).filter(function(n){return !/^__T_/.test(n)}),k:Object.keys(B.k).filter(function(n){return n!=='true'&&n!=='false'&&!(n in COLORS&&n.indexOf('clr')!==0)}),g:Object.keys(B.g)}}
+return{Engine:Engine,load:load,parse:parse,check:check,names:names,setMode:function(m){MODE=m===5?5:4},mode:function(){return MODE}}})();
+MQL.setMode(S.mode===5?5:4);var M5=MQL.mode()===5;
 
 /* ---------- mode MQL4 + kamus ---------- */
 var NM=MQL.names(),API={Order:[],Akun:[],Pasar:[],Indikator:[],Waktu:[],String:[],Array:[],Math:[],Util:[],Variabel:[],Konstanta:[]};
@@ -875,9 +913,9 @@ var cm={
   on:function(e,f){if(e==='change')lsn.push(f)}};
 ta.addEventListener('input',function(){fireCh();paint()});
 ta.addEventListener('keydown',function(e){if(e.key==='Tab'){e.preventDefault();edit(ta.selectionStart,ta.selectionEnd,'   ')}});
-if(S.name==='JefzGrid')S.name='';cm.setValue(S.code||SN['Kerangka EA kosong']);$('#nm').value=S.name||'';
+if(S.name==='JefzGrid')S.name='';cm.setValue(M5?(S.code5||'#property strict\n#include <Trade\\Trade.mqh>\n\nCTrade trade;\n\nint OnInit()\n{\n   trade.SetExpertMagicNumber(12345);\n   return(INIT_SUCCEEDED);\n}\nvoid OnTick()\n{\n\n}\n'):(S.code||SN['Kerangka EA kosong']));$('#nm').value=S.name||'';
 function info(){$('#inf').textContent=cm.lineCount()+' baris'}
-cm.on('change',function(){S.code=cm.getValue();persist();info()});info();
+cm.on('change',function(){if(M5)S.code5=cm.getValue();else S.code=cm.getValue();persist();info()});info();
 $('#nm').addEventListener('input',function(){S.name=this.value;persist()});
 /* undo / redo sendiri (riwayat snapshot, tidak bergantung undo bawaan browser) */
 var H={u:[],r:[],c:null,t:0,ap:false},bU=$('#bUndo'),bR=$('#bRedo');
@@ -900,7 +938,7 @@ lnr.addEventListener('click',function(e){lnr.scrollTop=ta.scrollTop;var cs=getCo
   if(document.activeElement!==ta){ta.setAttribute('inputmode','none');ta.addEventListener('pointerdown',function(){ta.removeAttribute('inputmode')},{once:true})}
   var y=ta.scrollTop;ta.focus({preventScroll:true});ta.scrollTop=y;ta.setSelectionRange(a,b);ta.scrollTop=y;paint()});
 bU.addEventListener('click',function(){hGo(H.u,H.r)});bR.addEventListener('click',function(){hGo(H.r,H.u)});
-function fname(){return (S.name||'EA').replace(/[^\w-]/g,'_')+'.mq4'}
+function fname(){return (S.name||'EA').replace(/[^\w-]/g,'_')+(M5?'.mq5':'.mq4')}
 
 /* ---------- parser fungsi ---------- */
 function fns(code){
@@ -988,7 +1026,265 @@ function ghUI(){modal('Sinkron GitHub',function(m){
 function ghStatus(){return ghOn()?'GitHub: '+GH.owner+'/'+GH.repo:'GitHub belum disambungkan'}
 
 /* ---------- preset ---------- */
-var BI=[{n:'Kerangka EA kosong',t:'ea',c:SN['Kerangka EA kosong']},{n:'Grid + Marti + Trailing (EA lengkap)',t:'ea',c:defaultEA()}];
+var EA_D4=`//+------------------------------------------------------------------+
+//| JefzDaily.mq4 - target harian + batas rugi harian (dibuat JefzExpert)
+//| Grid kecil + martingale lunak, berhenti trading bila target hari tercapai
+//+------------------------------------------------------------------+
+#property copyright "JefzExpert"
+#property strict
+
+extern int    MagicNumber   = 20261207;
+extern double LotPer1000    = 0.01;   // lot awal per 1000 saldo
+extern double LotMultiplier = 1.3;    // pengali lot tiap level
+extern int    MaxLevels     = 10;      // maks posisi per keranjang
+extern int    GridStep      = 4000;   // jarak antar level (poin)
+extern double BasketTPPct   = 0.50;   // target keranjang (% saldo)
+extern double DayTargetPct  = 0.50;   // berhenti hari ini bila ekuitas naik x% dari awal hari
+extern double DayLossPct    = 20.0;   // tutup semua & berhenti hari ini bila ekuitas turun x% (makin besar = hari profit makin sering, tapi hari rugi makin dalam)
+extern int    MaxSpread     = 300;    // maks spread untuk entri (poin)
+extern int    FastMA        = 30;     // MA M1 untuk arah entri (kembali ke rata-rata)
+extern int    Slippage      = 5;
+
+int    DayId   = -1;
+double DayEq   = 0;
+bool   DayDone = false;
+
+int OnInit(){ return(INIT_SUCCEEDED); }
+
+double NormLot(double lot)
+{
+   double st = MarketInfo(Symbol(), MODE_LOTSTEP);
+   double mn = MarketInfo(Symbol(), MODE_MINLOT);
+   double mx = MarketInfo(Symbol(), MODE_MAXLOT);
+   if(st <= 0) st = 0.01;
+   lot = MathFloor(lot / st + 0.0000001) * st;
+   if(lot > mx) lot = mx;
+   if(lot < mn) lot = mn;
+   return(NormalizeDouble(lot, 3));
+}
+
+void Scan(int &mkt, int &dir, double &lastLot, double &lastPrice, double &profit)
+{
+   mkt = 0; dir = -1; lastLot = 0; lastPrice = 0; profit = 0;
+   int lastTicket = 0;
+   for(int i = OrdersTotal() - 1; i >= 0; i--)
+   {
+      if(!OrderSelect(i, SELECT_BY_POS, MODE_TRADES)) continue;
+      if(OrderSymbol() != Symbol() || OrderMagicNumber() != MagicNumber) continue;
+      int t = OrderType();
+      if(t != OP_BUY && t != OP_SELL) continue;
+      mkt++;
+      dir = t;
+      profit += OrderProfit() + OrderSwap() + OrderCommission();
+      if(OrderTicket() > lastTicket)
+      {
+         lastTicket = OrderTicket();
+         lastLot = OrderLots();
+         lastPrice = OrderOpenPrice();
+      }
+   }
+}
+
+void CloseAll()
+{
+   for(int i = OrdersTotal() - 1; i >= 0; i--)
+   {
+      if(!OrderSelect(i, SELECT_BY_POS, MODE_TRADES)) continue;
+      if(OrderSymbol() != Symbol() || OrderMagicNumber() != MagicNumber) continue;
+      int t = OrderType();
+      RefreshRates();
+      if(t == OP_BUY)       OrderClose(OrderTicket(), OrderLots(), Bid, Slippage, clrNONE);
+      else if(t == OP_SELL) OrderClose(OrderTicket(), OrderLots(), Ask, Slippage, clrNONE);
+      else                  OrderDelete(OrderTicket());
+   }
+}
+
+void OpenMarket(int type, double lot)
+{
+   RefreshRates();
+   double price = (type == OP_BUY) ? Ask : Bid;
+   int tk = OrderSend(Symbol(), type, lot, price, Slippage, 0, 0, "JefzDaily", MagicNumber, 0, (type == OP_BUY) ? clrBlue : clrRed);
+   if(tk < 0) Print("OrderSend gagal: ", GetLastError());
+}
+
+void OnTick()
+{
+   int d = (int)MathFloor(TimeCurrent() / 86400.0);
+   if(d != DayId) { DayId = d; DayEq = AccountEquity(); DayDone = false; }
+   if(DayDone) return;
+
+   double pl = AccountEquity() - DayEq;
+   if(pl >= DayEq * DayTargetPct / 100.0 || pl <= -DayEq * DayLossPct / 100.0)
+   {
+      CloseAll();
+      DayDone = true;
+      Comment("Hari ini selesai: ", DoubleToString(pl, 2));
+      return;
+   }
+
+   int mkt = 0, dir = -1;
+   double lastLot = 0, lastPrice = 0, profit = 0;
+   Scan(mkt, dir, lastLot, lastPrice, profit);
+   Comment("Posisi ", mkt, "  P/L hari ", DoubleToString(pl, 2), "  Target ", DoubleToString(DayEq * DayTargetPct / 100.0, 2));
+
+   if(mkt == 0)
+   {
+      if((Ask - Bid) / Point > MaxSpread) return;
+      double ma = iMA(NULL, PERIOD_M1, FastMA, 0, MODE_SMA, PRICE_CLOSE, 0);
+      double lot = NormLot(AccountBalance() / 1000.0 * LotPer1000);
+      if(Bid > ma) OpenMarket(OP_SELL, lot);
+      else         OpenMarket(OP_BUY, lot);
+      return;
+   }
+
+   if(profit >= AccountBalance() * BasketTPPct / 100.0) { CloseAll(); return; }
+   if(mkt >= MaxLevels) return;
+   double step = GridStep * Point;
+   double nl = NormLot(lastLot * LotMultiplier);
+   if(dir == OP_BUY  && Ask <= lastPrice - step) OpenMarket(OP_BUY, nl);
+   if(dir == OP_SELL && Bid >= lastPrice + step) OpenMarket(OP_SELL, nl);
+}
+`,EA_D5=`//+------------------------------------------------------------------+
+//| JefzDaily.mq5 - target harian + batas rugi harian (dibuat JefzExpert)
+//| Grid kecil + martingale lunak. Untuk akun HEDGING.
+//+------------------------------------------------------------------+
+#property copyright "JefzExpert"
+#property strict
+#include <Trade\\Trade.mqh>
+
+input long   MagicNumber   = 20261207;
+input double LotPer1000    = 0.01;   // lot awal per 1000 saldo
+input double LotMultiplier = 1.3;    // pengali lot tiap level
+input int    MaxLevels     = 10;     // maks posisi per keranjang
+input int    GridStep      = 4000;   // jarak antar level (poin)
+input double BasketTPPct   = 0.50;   // target keranjang (% saldo)
+input double DayTargetPct  = 0.50;   // berhenti hari ini bila ekuitas naik x% dari awal hari
+input double DayLossPct    = 20.0;   // tutup semua & berhenti hari ini bila ekuitas turun x% (makin besar = hari profit makin sering, tapi hari rugi makin dalam)
+input int    MaxSpread     = 300;    // maks spread untuk entri (poin)
+input int    FastMA        = 30;     // rata-rata close M1 untuk arah entri (kembali ke rata-rata)
+
+CTrade trade;
+int    DayId   = -1;
+double DayEq   = 0;
+bool   DayDone = false;
+
+int OnInit()
+{
+   trade.SetExpertMagicNumber(MagicNumber);
+   trade.SetDeviationInPoints(5);
+   return(INIT_SUCCEEDED);
+}
+
+double NormLot(double lot)
+{
+   double st = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_STEP);
+   double mn = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MIN);
+   double mx = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MAX);
+   if(st <= 0) st = 0.01;
+   lot = MathFloor(lot / st + 0.0000001) * st;
+   if(lot > mx) lot = mx;
+   if(lot < mn) lot = mn;
+   return(NormalizeDouble(lot, 3));
+}
+
+void Scan(int &mkt, int &dir, double &lastLot, double &lastPrice, double &profit)
+{
+   mkt = 0; dir = -1; lastLot = 0; lastPrice = 0; profit = 0;
+   ulong lastTicket = 0;
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+   {
+      ulong tk = PositionGetTicket(i);
+      if(tk == 0) continue;
+      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+      if(PositionGetInteger(POSITION_MAGIC) != MagicNumber) continue;
+      mkt++;
+      dir = (int)PositionGetInteger(POSITION_TYPE);
+      profit += PositionGetDouble(POSITION_PROFIT) + PositionGetDouble(POSITION_SWAP);
+      if(tk > lastTicket)
+      {
+         lastTicket = tk;
+         lastLot = PositionGetDouble(POSITION_VOLUME);
+         lastPrice = PositionGetDouble(POSITION_PRICE_OPEN);
+      }
+   }
+}
+
+void CloseAll()
+{
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+   {
+      ulong tk = PositionGetTicket(i);
+      if(tk == 0) continue;
+      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+      if(PositionGetInteger(POSITION_MAGIC) != MagicNumber) continue;
+      if(!trade.PositionClose(tk)) Print("Close gagal: ", trade.ResultRetcode());
+   }
+}
+
+double FastAvg()
+{
+   double s = 0;
+   for(int i = 0; i < FastMA; i++) s += iClose(_Symbol, PERIOD_M1, i);
+   return(s / FastMA);
+}
+
+void OnTick()
+{
+   int d = (int)MathFloor(TimeCurrent() / 86400.0);
+   if(d != DayId) { DayId = d; DayEq = AccountInfoDouble(ACCOUNT_EQUITY); DayDone = false; }
+   if(DayDone) return;
+
+   double eq = AccountInfoDouble(ACCOUNT_EQUITY);
+   double bal = AccountInfoDouble(ACCOUNT_BALANCE);
+   double pl = eq - DayEq;
+   if(pl >= DayEq * DayTargetPct / 100.0 || pl <= -DayEq * DayLossPct / 100.0)
+   {
+      CloseAll();
+      DayDone = true;
+      Comment("Hari ini selesai: ", DoubleToString(pl, 2));
+      return;
+   }
+
+   int mkt = 0, dir = -1;
+   double lastLot = 0, lastPrice = 0, profit = 0;
+   Scan(mkt, dir, lastLot, lastPrice, profit);
+   Comment("Posisi ", mkt, "  P/L hari ", DoubleToString(pl, 2), "  Target ", DoubleToString(DayEq * DayTargetPct / 100.0, 2));
+
+   double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
+   double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
+   if(mkt == 0)
+   {
+      if((ask - bid) / _Point > MaxSpread) return;
+      double lot = NormLot(bal / 1000.0 * LotPer1000);
+      if(bid > FastAvg()) trade.Sell(lot, _Symbol, 0, 0, 0, "JefzDaily");
+      else                trade.Buy(lot, _Symbol, 0, 0, 0, "JefzDaily");
+      return;
+   }
+
+   if(profit >= bal * BasketTPPct / 100.0) { CloseAll(); return; }
+   if(mkt >= MaxLevels) return;
+   double step = GridStep * _Point;
+   double nl = NormLot(lastLot * LotMultiplier);
+   if(dir == POSITION_TYPE_BUY  && ask <= lastPrice - step) trade.Buy(nl, _Symbol, 0, 0, 0, "JefzDaily");
+   if(dir == POSITION_TYPE_SELL && bid >= lastPrice + step) trade.Sell(nl, _Symbol, 0, 0, 0, "JefzDaily");
+}
+`,SK5=`#property strict
+#include <Trade\\Trade.mqh>
+
+CTrade trade;
+
+int OnInit()
+{
+   trade.SetExpertMagicNumber(12345);
+   return(INIT_SUCCEEDED);
+}
+void OnDeinit(const int reason){}
+void OnTick()
+{
+
+}
+`;
+var BI=M5?[{n:'Kerangka EA kosong (MQL5)',t:'ea',c:SK5},{n:'Harian: target + batas rugi (MQL5)',t:'ea',c:EA_D5}]:[{n:'Kerangka EA kosong',t:'ea',c:SN['Kerangka EA kosong']},{n:'Grid + Marti + Trailing (EA lengkap)',t:'ea',c:defaultEA()},{n:'Harian: target + batas rugi (MQL4)',t:'ea',c:EA_D4}];
 function ordered(o,key){var q=(S.ord&&S.ord[key])||[],h=Object.prototype.hasOwnProperty,r=q.filter(function(k,i){return h.call(o,k)&&q.indexOf(k)===i});Object.keys(o).forEach(function(k){if(r.indexOf(k)<0)r.push(k)});return r}
 function sortable(box,done){[].forEach.call(box.querySelectorAll('.dh'),function(h){h.addEventListener('pointerdown',function(e){e.preventDefault();var row=h.parentNode,md=$('#md');try{box.setPointerCapture(e.pointerId)}catch(x){}row.classList.add('mv');
   function mv(ev){var rs=[].filter.call(box.children,function(r){return r!==row}),af=null;
@@ -1232,11 +1528,11 @@ function errorsUI(){checkNow();var L=errs.slice();if(rtErr)L.unshift({ln:rtErr.l
 ready=true;checkNow();
 
 /* ===== simulator: preview, slider vertikal, autoplay, order manual ===== */
-var SD={price:2650,spread:150,delay:300,balance:1000,digits:3,point:0.001,contract:100,lotMin:0.01,lotMax:100,lotStep:0.01,stopLevel:0,leverage:500,range:60,ampl:20,period:600,drift:0,pola:'zigzag',seed:1};
+var SD={price:2650,spread:150,delay:300,balance:1000,digits:3,point:0.001,contract:100,lotMin:0.01,lotMax:100,lotStep:0.01,stopLevel:0,leverage:500,range:60,ampl:20,period:600,drift:0,pola:'zigzag',seed:1,slipOld:0};
 var sim=Object.assign({},SD,S.sim||{});
 var eng,prog,tape=[],acts=[],pos=0,eq=[],ghost=null,running=false,auto=true,base={t:0,p:sim.price},speed=20,acc=0,lastTs=0,rw=[0],rs=1,W0=0,zoom=1,peg=0,drag=false,loopOn=false,busy=false,gen=0,pk=0,dd=0;
 function span(){return sim.range/zoom}
-function cfg(){return Object.assign({sym:'XAUUSD',t0:1700000000},sim)}
+function cfg(){return Object.assign({sym:'XAUUSD',t0:1699920000},sim)}
 function rn(){rs=(rs+0x6D2B79F5)|0;var t=Math.imul(rs^(rs>>>15),1|rs);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}
 function path(t){var dr=sim.drift/100*t;
   if(sim.pola==='acak'){while(rw.length<=t)rw.push(rw[rw.length-1]+(rn()-.5)*3.46*sim.ampl/Math.sqrt(sim.period));return rw[t]+dr}
@@ -1325,7 +1621,7 @@ function draw(){
 function fit(c,W,H,d){var w=Math.round(W*d),h=Math.round(H*d);if(c.width!==w||c.height!==h){c.width=w;c.height=h}}
 
 /* ---------- setelan, log, tombol ---------- */
-var SF=[['price','Harga awal'],['spread','Spread (poin)'],['delay','Delay eksekusi (ms)'],['balance','Balance awal'],['digits','Digits'],['point','Point'],['contract','Ukuran kontrak'],['lotMin','Lot min'],['lotStep','Lot step'],['lotMax','Lot maks'],['stopLevel','Stop level (poin)'],['leverage','Leverage'],['range','Tinggi jendela harga (USD)'],['ampl','Amplitudo auto (USD)'],['period','Periode (tick)'],['drift','Drift (USD/100 tick)'],['seed','Seed acak']];
+var SF=[['price','Harga awal'],['spread','Spread (poin)'],['delay','Delay eksekusi (ms)'],['balance','Balance awal'],['digits','Digits'],['point','Point'],['contract','Ukuran kontrak'],['lotMin','Lot min'],['lotStep','Lot step'],['lotMax','Lot maks'],['stopLevel','Stop level (poin)'],['leverage','Leverage'],['range','Tinggi jendela harga (USD)'],['ampl','Amplitudo auto (USD)'],['period','Periode (tick)'],['drift','Drift (USD/100 tick)'],['seed','Seed acak'],['slipOld','Slippage model lama (1=ya, 0=acak seimbang)']];
 function setUI(){modal('Pengaturan simulasi',function(m){var ins={},g=el('div',{className:'gr'});
   SF.forEach(function(f){var i=el('input',{type:'number',value:sim[f[0]],step:'any'});i.inputMode='decimal';ins[f[0]]=i;g.appendChild(el('div',{},[el('label',{textContent:f[1]}),i]))});
   var pl=el('select',{});[['zigzag','Pola auto: zigzag'],['acak','Pola auto: acak (seed)']].forEach(function(v){pl.appendChild(el('option',{value:v[0],textContent:v[1]}))});pl.value=sim.pola;pl.style.marginTop='8px';
@@ -1335,6 +1631,63 @@ function setUI(){modal('Pengaturan simulasi',function(m){var ins={},g=el('div',{
     ['point','lotStep','contract','leverage','period','lotMin','lotMax','range','price'].forEach(function(k){if(!(sim[k]>0))sim[k]=SD[k]});sim.digits=Math.max(0,Math.round(sim.digits));S.sim=sim;persist();close();reset()},'ok')]))})}
 function logUI(){modal('Log EA',function(m){var L=eng.log.slice(-80).reverse();if(!L.length)m.appendChild(el('div',{className:'mu',textContent:'Belum ada log.'}));L.forEach(function(x){m.appendChild(el('div',{className:'r',textContent:x}))});m.appendChild(btn('Tutup',close))})}
 
+
+/* ---------- uji harian: banyak hari x banyak seed, tanpa menggambar ---------- */
+var UJ={stop:false};
+function ujAlive(){return $('#ov').classList.contains('on')&&($('#md h3')||{}).textContent==='Uji harian'}
+function ujiOne(seed,days,cb,onP){
+  var c=Object.assign(cfg(),{seed:seed,pola:'acak'}),E=new MQL.Engine(c),P=null,er=null;
+  try{P=MQL.load(cm.getValue(),E);if(P.has('OnInit'))P.run('OnInit');else if(P.has('init'))P.run('init')}catch(e){return cb({err:e.message||String(e)})}
+  var rs=(seed>>>0)||1,w=0,N=Math.round(days*86400),i=0,ds=c.balance,dl=[],mn=c.balance,pk=c.balance,md=0,sd=c.ampl/Math.sqrt(c.period)*3.46;
+  function rd(){rs=(rs+0x6D2B79F5)|0;var t=Math.imul(rs^(rs>>>15),1|rs);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}
+  (function chunk(){var t0=Date.now();
+    while(i<N&&!er&&!E.halt&&Date.now()-t0<14){
+      w+=(rd()-.5)*sd;E.step(c.price+w);
+      try{if(P.has('OnTick'))P.run('OnTick');else if(P.has('start'))P.run('start');else er='Tidak ada fungsi OnTick() di kode.';if(!er&&E.timer>0&&E.k%E.timer===0&&P.has('OnTimer'))P.run('OnTimer')}catch(e){er=e.message||String(e)}
+      var q=E.equity();if(q<mn)mn=q;if(q>pk)pk=q;if(pk-q>md)md=pk-q;
+      i++;if(i%86400===0){dl.push(q-ds);ds=q}}
+    if(onP)onP(i/N);
+    if(!ujAlive())return cb({stopped:true});
+    if(i<N&&!er&&!E.halt)setTimeout(chunk,0);
+    else cb({err:er,days:dl,halt:E.halt,minEq:mn,dd:md,end:E.equity(),trades:E.h.length,maxLot:E.maxLot,seed:seed})})()}
+function ujBars(cv,a){var W=cv.clientWidth||300,H=60,d=window.devicePixelRatio||1;cv.width=W*d;cv.height=H*d;var g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);
+  if(!a.length)return;var mx=1e-9,mid=H/2,bw=Math.max(1,(W-2)/a.length);a.forEach(function(v){mx=Math.max(mx,Math.abs(v))});
+  g.strokeStyle='#2a3646';g.beginPath();g.moveTo(0,mid);g.lineTo(W,mid);g.stroke();
+  a.forEach(function(v,k){g.fillStyle=v>0?'#2fa57a':v<0?'#d9475f':'#8a97a9';var h=Math.max(1,Math.abs(v)/mx*(mid-3));g.fillRect(1+k*bw,v>=0?mid-h:mid,Math.max(1,bw-1),h)})}
+function ujiUI(){
+  var u=Object.assign({days:10,runs:3,seed:sim.seed||1,minWin:90},S.uji||{});
+  modal('Uji harian',function(m){
+    var g=el('div',{className:'gr'}),ins={};
+    [['days','Hari per jalur'],['runs','Jumlah jalur (seed)'],['seed','Seed awal'],['minWin','Lulus bila % hari profit \u2265']].forEach(function(f){var i=el('input',{type:'number',value:u[f[0]],step:'any'});i.inputMode='decimal';ins[f[0]]=i;g.appendChild(el('div',{},[el('label',{textContent:f[1]}),i]))});
+    m.appendChild(g);
+    m.appendChild(el('div',{className:'mu',textContent:'Harga acak (seed), 1 hari = 86.400 tick, hari mulai 00:00. Memakai Pengaturan simulasi (spread, delay, amplitudo, periode, balance). Jalur ke-n memakai seed awal + n x 7919. Hari profit = ekuitas akhir hari > ekuitas awal hari.'}));
+    var pr=el('div',{className:'mu'}),cv=el('canvas',{}),out=el('div',{}),go;cv.style.cssText='width:100%;height:60px;margin-top:8px;display:none';
+    go=btn('Mulai',function(){
+      var v={days:Math.max(1,Math.min(60,Math.round(+ins.days.value)||10)),runs:Math.max(1,Math.min(20,Math.round(+ins.runs.value)||3)),seed:Math.round(+ins.seed.value)||1,minWin:Math.max(0,Math.min(100,+ins.minWin.value||90))};
+      S.uji=v;persist();go.disabled=true;out.textContent='';cv.style.display='none';var R=[],all=[],r=0;
+      function row(t,col){var d=el('div',{className:'r',textContent:t});if(col)d.style.color=col;out.appendChild(d)}
+      function fin(){
+        var n=all.length,wn=all.filter(function(x){return x>0}).length,tot=all.reduce(function(a,b){return a+b},0),gp=0,gl=0,worst=1e18,best=-1e18,dd=0,mn=1e18,halts=0,ml=0;
+        all.forEach(function(x){if(x>0)gp+=x;else gl-=x;if(x<worst)worst=x;if(x>best)best=x});
+        R.forEach(function(x){if(x.dd>dd)dd=x.dd;if(x.minEq<mn)mn=x.minEq;if(x.halt)halts++;if(x.maxLot>ml)ml=x.maxLot});
+        var pct=n?wn/n*100:0,ok=n>0&&pct>=v.minWin&&!halts;
+        row((ok?'LULUS':'GAGAL')+' - hari profit '+wn+'/'+n+' ('+pct.toFixed(1)+'%), syarat '+v.minWin+'%'+(halts?', ada jalur margin habis':''),ok?'var(--ok)':'var(--er)');
+        row('Total '+f2(tot)+'  |  rata-rata/hari '+f2(n?tot/n:0)+'  |  profit factor '+(gl>0?(gp/gl).toFixed(2):(gp>0?'tak hingga':'-')));
+        row('Hari terbaik '+f2(best)+'  |  terburuk '+f2(worst)+'  |  turun maks '+dd.toFixed(2)+'  |  ekuitas terendah '+mn.toFixed(2)+'  |  lot maks '+ml.toFixed(2));
+        go.disabled=false;go.textContent='Ulangi';pr.textContent='Selesai.'}
+      (function next(){
+        if(r>=v.runs){fin();return}
+        var sd=((v.seed+r*7919)>>>0)||1;
+        ujiOne(sd,v.days,function(x){
+          if(x.stopped)return;
+          if(x.err&&!x.days){out.textContent='';row('EA berhenti: '+x.err,'var(--er)');go.disabled=false;pr.textContent='';return}
+          R.push(x);all=all.concat(x.days);cv.style.display='block';ujBars(cv,all);
+          var wn=x.days.filter(function(d){return d>0}).length,tt=x.days.reduce(function(a,b){return a+b},0);
+          row('Seed '+sd+': '+f2(tt)+'  |  profit '+wn+'/'+x.days.length+' hari  |  turun maks '+x.dd.toFixed(2)+'  |  order '+x.trades+(x.err?'  |  EA berhenti: '+x.err:'')+(x.halt?'  |  margin habis':''),x.err||x.halt?'var(--er)':'');
+          r++;next()},function(f){pr.textContent='Jalur '+(r+1)+'/'+v.runs+' (seed '+sd+'): '+Math.round(f*100)+'%'})})()
+    },'ok');
+    m.appendChild(el('div',{className:'bt'},[btn('Tutup',close),go]));
+    m.appendChild(pr);m.appendChild(cv);m.appendChild(out)})}
 var vs=$('#vs');
 function vh(e){if(busy)return;var r=vs.getBoundingClientRect(),u=Math.max(0,Math.min(1,1-(e.clientY-r.top)/r.height)),pg=u>=.97?1:u<=.03?-1:0;
   thumb(u);if(pg!==peg){peg=pg;if(peg)kick()}if(!pg)manualAdv(W0+u*span())}
@@ -1364,7 +1717,11 @@ $('#sv').addEventListener('input',function(){speed=+this.value;$('#svl').textCon
 $('#bPlay').addEventListener('click',function(){play(!running)});
 $('#bAuto').addEventListener('click',function(){setAuto(!auto)});
 $('#bBack').addEventListener('click',back);$('#bFwd').addEventListener('click',fwd);
-$('#bSet').addEventListener('click',setUI);$('#bLog').addEventListener('click',logUI);
+$('#bSet').addEventListener('click',setUI);$('#bUji').addEventListener('click',ujiUI);
+$('#bMode').textContent=M5?'MQL5':'MQL4';$('#bSave').textContent='Simpan .mq'+(M5?'5':'4');$('#ed').setAttribute('aria-label','Editor '+(M5?'MQL5':'MQL4'));
+function setMode(n){if(n===(M5?5:4)){close();return}S.mode=n;persist();location.reload()}
+$('#bMode').addEventListener('click',function(){modal('Mode bahasa EA',function(m){[[4,'MQL4 - MetaTrader 4 (.mq4)'],[5,'MQL5 - MetaTrader 5 (.mq5, CTrade + Position, akun hedging)']].forEach(function(o){var on=o[0]===(M5?5:4);m.appendChild(el('div',{className:'bt'},[btn(o[1]+(on?'  \u2713':''),function(){setMode(o[0])},on?'ok':'')]))});
+  m.appendChild(el('div',{className:'mu',textContent:'Kode MQL4 dan MQL5 disimpan terpisah. Ganti mode memuat ulang halaman. Tester MQL5 mendukung CTrade (Buy, Sell, BuyStop, SellStop, BuyLimit, SellLimit, PositionClose, PositionModify, OrderDelete) dan fungsi Position*/Order* umum. MqlTradeRequest dan handle indikator (iMA + CopyBuffer) belum didukung.'}));m.appendChild(btn('Batal',close))})});$('#bLog').addEventListener('click',logUI);
 $('#mb').addEventListener('click',function(){manualAct('buy')});$('#ms').addEventListener('click',function(){manualAct('sell')});$('#mc').addEventListener('click',function(){manualAct('close')});
 var bMan=$('#bMan'),mr=$('#mr');bMan.addEventListener('click',function(){var on=mr.style.display==='none';mr.style.display=on?'flex':'none';bMan.innerHTML=on?'&#9652;':'&#9662;';bMan.setAttribute('aria-label',on?'Sembunyikan order manual':'Tampilkan order manual');draw()});
 var bTb=$('#bTb'),tbEl=document.querySelector('.tb');bTb.addEventListener('click',function(){var hide=tbEl.style.display!=='none';tbEl.style.display=hide?'none':'';bTb.innerHTML=hide?'&#9652;':'&#9662;';bTb.setAttribute('aria-label',hide?'Tampilkan tab bawah':'Sembunyikan tab bawah');draw();if(cm.refresh)cm.refresh()});
