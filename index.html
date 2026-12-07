@@ -1027,27 +1027,24 @@ function ghStatus(){return ghOn()?'GitHub: '+GH.owner+'/'+GH.repo:'GitHub belum 
 
 /* ---------- preset ---------- */
 var EA_D4=`//+------------------------------------------------------------------+
-//| JefzDaily.mq4 - target harian + batas rugi harian (dibuat JefzExpert)
-//| Grid kecil + martingale lunak, berhenti trading bila target hari tercapai
+//| JefzDaily.mq4 - terus trading, tanpa stop loss (dibuat JefzExpert)
+//| Keranjang grid kecil: tutup hanya saat profit, buka keranjang baru terus-menerus
 //+------------------------------------------------------------------+
 #property copyright "JefzExpert"
 #property strict
 
 extern int    MagicNumber   = 20261207;
-extern double LotPer1000    = 0.01;   // lot awal per 1000 saldo
+extern double LotPer1000    = 0.002;  // lot awal per 1000 saldo (0.002 = lot 0.01 untuk saldo 5000)
 extern double LotMultiplier = 1.3;    // pengali lot tiap level
-extern int    MaxLevels     = 10;      // maks posisi per keranjang
+extern int    MaxLevels     = 1;      // maks posisi per keranjang (1 = tanpa grid, paling aman)
 extern int    GridStep      = 4000;   // jarak antar level (poin)
-extern double BasketTPPct   = 0.50;   // target keranjang (% saldo)
-extern double DayTargetPct  = 0.50;   // berhenti hari ini bila ekuitas naik x% dari awal hari
-extern double DayLossPct    = 20.0;   // tutup semua & berhenti hari ini bila ekuitas turun x% (makin besar = hari profit makin sering, tapi hari rugi makin dalam)
+extern double BasketTPPct   = 0.03;   // target tutup keranjang (% saldo), tutup hanya saat profit
 extern int    MaxSpread     = 300;    // maks spread untuk entri (poin)
 extern int    FastMA        = 30;     // MA M1 untuk arah entri (kembali ke rata-rata)
+extern double GridGrow      = 1.15;   // jarak level berikutnya x kali ini
+extern double EmergencyEqPct = 0.0;  // darurat: tutup semua bila ekuitas < x% saldo (0 = mati, tidak pernah realisasi rugi)
 extern int    Slippage      = 5;
 
-int    DayId   = -1;
-double DayEq   = 0;
-bool   DayDone = false;
 
 int OnInit(){ return(INIT_SUCCEEDED); }
 
@@ -1109,23 +1106,17 @@ void OpenMarket(int type, double lot)
 
 void OnTick()
 {
-   int d = (int)MathFloor(TimeCurrent() / 86400.0);
-   if(d != DayId) { DayId = d; DayEq = AccountEquity(); DayDone = false; }
-   if(DayDone) return;
-
-   double pl = AccountEquity() - DayEq;
-   if(pl >= DayEq * DayTargetPct / 100.0 || pl <= -DayEq * DayLossPct / 100.0)
+   if(EmergencyEqPct > 0 && AccountEquity() < AccountBalance() * EmergencyEqPct / 100.0)
    {
       CloseAll();
-      DayDone = true;
-      Comment("Hari ini selesai: ", DoubleToString(pl, 2));
+      Comment("Darurat: ekuitas di bawah batas, semua ditutup.");
       return;
    }
 
    int mkt = 0, dir = -1;
    double lastLot = 0, lastPrice = 0, profit = 0;
    Scan(mkt, dir, lastLot, lastPrice, profit);
-   Comment("Posisi ", mkt, "  P/L hari ", DoubleToString(pl, 2), "  Target ", DoubleToString(DayEq * DayTargetPct / 100.0, 2));
+   Comment("Posisi ", mkt, "  P/L keranjang ", DoubleToString(profit, 2));
 
    if(mkt == 0)
    {
@@ -1139,34 +1130,31 @@ void OnTick()
 
    if(profit >= AccountBalance() * BasketTPPct / 100.0) { CloseAll(); return; }
    if(mkt >= MaxLevels) return;
-   double step = GridStep * Point;
+   double step = GridStep * Point * MathPow(GridGrow, mkt - 1);
    double nl = NormLot(lastLot * LotMultiplier);
    if(dir == OP_BUY  && Ask <= lastPrice - step) OpenMarket(OP_BUY, nl);
    if(dir == OP_SELL && Bid >= lastPrice + step) OpenMarket(OP_SELL, nl);
 }
 `,EA_D5=`//+------------------------------------------------------------------+
-//| JefzDaily.mq5 - target harian + batas rugi harian (dibuat JefzExpert)
-//| Grid kecil + martingale lunak. Untuk akun HEDGING.
+//| JefzDaily.mq5 - terus trading, tanpa stop loss (dibuat JefzExpert)
+//| Tutup hanya saat profit, buka keranjang baru terus-menerus. Untuk akun HEDGING.
 //+------------------------------------------------------------------+
 #property copyright "JefzExpert"
 #property strict
 #include <Trade\\Trade.mqh>
 
-input long   MagicNumber   = 20261207;
-input double LotPer1000    = 0.01;   // lot awal per 1000 saldo
-input double LotMultiplier = 1.3;    // pengali lot tiap level
-input int    MaxLevels     = 10;     // maks posisi per keranjang
-input int    GridStep      = 4000;   // jarak antar level (poin)
-input double BasketTPPct   = 0.50;   // target keranjang (% saldo)
-input double DayTargetPct  = 0.50;   // berhenti hari ini bila ekuitas naik x% dari awal hari
-input double DayLossPct    = 20.0;   // tutup semua & berhenti hari ini bila ekuitas turun x% (makin besar = hari profit makin sering, tapi hari rugi makin dalam)
-input int    MaxSpread     = 300;    // maks spread untuk entri (poin)
-input int    FastMA        = 30;     // rata-rata close M1 untuk arah entri (kembali ke rata-rata)
+input long   MagicNumber    = 20261207;
+input double LotPer1000     = 0.002;  // lot awal per 1000 saldo (0.002 = lot 0.01 untuk saldo 5000)
+input double LotMultiplier  = 1.3;    // pengali lot tiap level
+input int    MaxLevels      = 1;      // maks posisi per keranjang (1 = tanpa grid, paling aman)
+input int    GridStep       = 4000;   // jarak level pertama (poin)
+input double GridGrow       = 1.15;   // jarak level berikutnya x kali ini
+input double BasketTPPct    = 0.03;   // target tutup keranjang (% saldo), tutup hanya saat profit
+input double EmergencyEqPct = 0.0;    // darurat: tutup semua bila ekuitas < x% saldo (0 = mati)
+input int    MaxSpread      = 300;    // maks spread untuk entri (poin)
+input int    FastMA         = 30;     // rata-rata close M1 untuk arah entri
 
 CTrade trade;
-int    DayId   = -1;
-double DayEq   = 0;
-bool   DayDone = false;
 
 int OnInit()
 {
@@ -1230,25 +1218,19 @@ double FastAvg()
 
 void OnTick()
 {
-   int d = (int)MathFloor(TimeCurrent() / 86400.0);
-   if(d != DayId) { DayId = d; DayEq = AccountInfoDouble(ACCOUNT_EQUITY); DayDone = false; }
-   if(DayDone) return;
-
    double eq = AccountInfoDouble(ACCOUNT_EQUITY);
    double bal = AccountInfoDouble(ACCOUNT_BALANCE);
-   double pl = eq - DayEq;
-   if(pl >= DayEq * DayTargetPct / 100.0 || pl <= -DayEq * DayLossPct / 100.0)
+   if(EmergencyEqPct > 0 && eq < bal * EmergencyEqPct / 100.0)
    {
       CloseAll();
-      DayDone = true;
-      Comment("Hari ini selesai: ", DoubleToString(pl, 2));
+      Comment("Darurat: ekuitas di bawah batas, semua ditutup.");
       return;
    }
 
    int mkt = 0, dir = -1;
    double lastLot = 0, lastPrice = 0, profit = 0;
    Scan(mkt, dir, lastLot, lastPrice, profit);
-   Comment("Posisi ", mkt, "  P/L hari ", DoubleToString(pl, 2), "  Target ", DoubleToString(DayEq * DayTargetPct / 100.0, 2));
+   Comment("Posisi ", mkt, "  P/L keranjang ", DoubleToString(profit, 2));
 
    double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
    double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
@@ -1263,7 +1245,7 @@ void OnTick()
 
    if(profit >= bal * BasketTPPct / 100.0) { CloseAll(); return; }
    if(mkt >= MaxLevels) return;
-   double step = GridStep * _Point;
+   double step = GridStep * _Point * MathPow(GridGrow, mkt - 1);
    double nl = NormLot(lastLot * LotMultiplier);
    if(dir == POSITION_TYPE_BUY  && ask <= lastPrice - step) trade.Buy(nl, _Symbol, 0, 0, 0, "JefzDaily");
    if(dir == POSITION_TYPE_SELL && bid >= lastPrice + step) trade.Sell(nl, _Symbol, 0, 0, 0, "JefzDaily");
@@ -1284,7 +1266,7 @@ void OnTick()
 
 }
 `;
-var BI=M5?[{n:'Kerangka EA kosong (MQL5)',t:'ea',c:SK5},{n:'Harian: target + batas rugi (MQL5)',t:'ea',c:EA_D5}]:[{n:'Kerangka EA kosong',t:'ea',c:SN['Kerangka EA kosong']},{n:'Grid + Marti + Trailing (EA lengkap)',t:'ea',c:defaultEA()},{n:'Harian: target + batas rugi (MQL4)',t:'ea',c:EA_D4}];
+var BI=M5?[{n:'Kerangka EA kosong (MQL5)',t:'ea',c:SK5},{n:'JefzDaily: terus open, tanpa SL (MQL5)',t:'ea',c:EA_D5}]:[{n:'Kerangka EA kosong',t:'ea',c:SN['Kerangka EA kosong']},{n:'Grid + Marti + Trailing (EA lengkap)',t:'ea',c:defaultEA()},{n:'JefzDaily: terus open, tanpa SL (MQL4)',t:'ea',c:EA_D4}];
 function ordered(o,key){var q=(S.ord&&S.ord[key])||[],h=Object.prototype.hasOwnProperty,r=q.filter(function(k,i){return h.call(o,k)&&q.indexOf(k)===i});Object.keys(o).forEach(function(k){if(r.indexOf(k)<0)r.push(k)});return r}
 function sortable(box,done){[].forEach.call(box.querySelectorAll('.dh'),function(h){h.addEventListener('pointerdown',function(e){e.preventDefault();var row=h.parentNode,md=$('#md');try{box.setPointerCapture(e.pointerId)}catch(x){}row.classList.add('mv');
   function mv(ev){var rs=[].filter.call(box.children,function(r){return r!==row}),af=null;
@@ -1638,18 +1620,18 @@ function ujAlive(){return $('#ov').classList.contains('on')&&($('#md h3')||{}).t
 function ujiOne(seed,days,cb,onP){
   var c=Object.assign(cfg(),{seed:seed,pola:'acak'}),E=new MQL.Engine(c),P=null,er=null;
   try{P=MQL.load(cm.getValue(),E);if(P.has('OnInit'))P.run('OnInit');else if(P.has('init'))P.run('init')}catch(e){return cb({err:e.message||String(e)})}
-  var rs=(seed>>>0)||1,w=0,N=Math.round(days*86400),i=0,ds=c.balance,dl=[],mn=c.balance,pk=c.balance,md=0,sd=c.ampl/Math.sqrt(c.period)*3.46;
+  var rs=(seed>>>0)||1,w=0,N=Math.round(days*86400),i=0,ds=c.balance,bs=c.balance,bl=[],dl=[],mn=c.balance,pk=c.balance,md=0,sd=c.ampl/Math.sqrt(c.period)*3.46;
   function rd(){rs=(rs+0x6D2B79F5)|0;var t=Math.imul(rs^(rs>>>15),1|rs);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}
   (function chunk(){var t0=Date.now();
     while(i<N&&!er&&!E.halt&&Date.now()-t0<14){
       w+=(rd()-.5)*sd;E.step(c.price+w);
       try{if(P.has('OnTick'))P.run('OnTick');else if(P.has('start'))P.run('start');else er='Tidak ada fungsi OnTick() di kode.';if(!er&&E.timer>0&&E.k%E.timer===0&&P.has('OnTimer'))P.run('OnTimer')}catch(e){er=e.message||String(e)}
       var q=E.equity();if(q<mn)mn=q;if(q>pk)pk=q;if(pk-q>md)md=pk-q;
-      i++;if(i%86400===0){dl.push(q-ds);ds=q}}
+      i++;if(i%86400===0){dl.push(q-ds);ds=q;bl.push(E.bal-bs);bs=E.bal}}
     if(onP)onP(i/N);
     if(!ujAlive())return cb({stopped:true});
     if(i<N&&!er&&!E.halt)setTimeout(chunk,0);
-    else cb({err:er,days:dl,halt:E.halt,minEq:mn,dd:md,end:E.equity(),trades:E.h.length,maxLot:E.maxLot,seed:seed})})()}
+    else cb({err:er,days:dl,bl:bl,halt:E.halt,minEq:mn,dd:md,end:E.equity(),trades:E.h.length,maxLot:E.maxLot,seed:seed})})()}
 function ujBars(cv,a){var W=cv.clientWidth||300,H=60,d=window.devicePixelRatio||1;cv.width=W*d;cv.height=H*d;var g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);
   if(!a.length)return;var mx=1e-9,mid=H/2,bw=Math.max(1,(W-2)/a.length);a.forEach(function(v){mx=Math.max(mx,Math.abs(v))});
   g.strokeStyle='#2a3646';g.beginPath();g.moveTo(0,mid);g.lineTo(W,mid);g.stroke();
@@ -1658,22 +1640,23 @@ function ujiUI(){
   var u=Object.assign({days:10,runs:3,seed:sim.seed||1,minWin:90},S.uji||{});
   modal('Uji harian',function(m){
     var g=el('div',{className:'gr'}),ins={};
-    [['days','Hari per jalur'],['runs','Jumlah jalur (seed)'],['seed','Seed awal'],['minWin','Lulus bila % hari profit \u2265']].forEach(function(f){var i=el('input',{type:'number',value:u[f[0]],step:'any'});i.inputMode='decimal';ins[f[0]]=i;g.appendChild(el('div',{},[el('label',{textContent:f[1]}),i]))});
-    m.appendChild(g);
-    m.appendChild(el('div',{className:'mu',textContent:'Harga acak (seed), 1 hari = 86.400 tick, hari mulai 00:00. Memakai Pengaturan simulasi (spread, delay, amplitudo, periode, balance). Jalur ke-n memakai seed awal + n x 7919. Hari profit = ekuitas akhir hari > ekuitas awal hari.'}));
+    [['days','Hari per jalur'],['runs','Jumlah jalur (seed)'],['seed','Seed awal'],['minWin','Lulus bila % hari tidak minus \u2265']].forEach(function(f){var i=el('input',{type:'number',value:u[f[0]],step:'any'});i.inputMode='decimal';ins[f[0]]=i;g.appendChild(el('div',{},[el('label',{textContent:f[1]}),i]))});
+    var mt=el('select',{});[['bal','Hari tidak minus diukur dari: Balance (profit terealisasi)'],['eq','Hari profit diukur dari: Ekuitas (termasuk floating)']].forEach(function(o){mt.appendChild(el('option',{value:o[0],textContent:o[1]}))});mt.value=u.met||'bal';mt.style.cssText='width:100%;margin-top:8px';m.appendChild(g);m.appendChild(mt);
+    m.appendChild(el('div',{className:'mu',textContent:'Harga acak (seed), 1 hari = 86.400 tick, hari mulai 00:00. Memakai Pengaturan simulasi (spread, delay, amplitudo, periode, balance). Jalur ke-n memakai seed awal + n x 7919. Balance = hanya order yang sudah ditutup; Ekuitas = termasuk floating.'}));
     var pr=el('div',{className:'mu'}),cv=el('canvas',{}),out=el('div',{}),go;cv.style.cssText='width:100%;height:60px;margin-top:8px;display:none';
     go=btn('Mulai',function(){
-      var v={days:Math.max(1,Math.min(60,Math.round(+ins.days.value)||10)),runs:Math.max(1,Math.min(20,Math.round(+ins.runs.value)||3)),seed:Math.round(+ins.seed.value)||1,minWin:Math.max(0,Math.min(100,+ins.minWin.value||90))};
+      var v={days:Math.max(1,Math.min(60,Math.round(+ins.days.value)||10)),runs:Math.max(1,Math.min(20,Math.round(+ins.runs.value)||3)),seed:Math.round(+ins.seed.value)||1,minWin:Math.max(0,Math.min(100,+ins.minWin.value||90)),met:mt.value};var EQ=v.met==='eq',ar=function(x){return EQ?x.days:x.bl},ok0=function(d){return EQ?d>0:d>=0};
       S.uji=v;persist();go.disabled=true;out.textContent='';cv.style.display='none';var R=[],all=[],r=0;
       function row(t,col){var d=el('div',{className:'r',textContent:t});if(col)d.style.color=col;out.appendChild(d)}
       function fin(){
-        var n=all.length,wn=all.filter(function(x){return x>0}).length,tot=all.reduce(function(a,b){return a+b},0),gp=0,gl=0,worst=1e18,best=-1e18,dd=0,mn=1e18,halts=0,ml=0;
+        var n=all.length,wn=all.filter(ok0).length,tot=all.reduce(function(a,b){return a+b},0),gp=0,gl=0,worst=1e18,best=-1e18,dd=0,mn=1e18,halts=0,ml=0;
         all.forEach(function(x){if(x>0)gp+=x;else gl-=x;if(x<worst)worst=x;if(x>best)best=x});
-        R.forEach(function(x){if(x.dd>dd)dd=x.dd;if(x.minEq<mn)mn=x.minEq;if(x.halt)halts++;if(x.maxLot>ml)ml=x.maxLot});
+        var ew=0,en=0;R.forEach(function(x){x.days.forEach(function(d){en++;if(d>0)ew++});if(x.dd>dd)dd=x.dd;if(x.minEq<mn)mn=x.minEq;if(x.halt)halts++;if(x.maxLot>ml)ml=x.maxLot});
         var pct=n?wn/n*100:0,ok=n>0&&pct>=v.minWin&&!halts;
-        row((ok?'LULUS':'GAGAL')+' - hari profit '+wn+'/'+n+' ('+pct.toFixed(1)+'%), syarat '+v.minWin+'%'+(halts?', ada jalur margin habis':''),ok?'var(--ok)':'var(--er)');
+        row((ok?'LULUS':'GAGAL')+' - hari '+(EQ?'profit ':'tidak minus ')+wn+'/'+n+' ('+pct.toFixed(1)+'%), syarat '+v.minWin+'%'+(halts?', ada jalur margin habis':''),ok?'var(--ok)':'var(--er)');
         row('Total '+f2(tot)+'  |  rata-rata/hari '+f2(n?tot/n:0)+'  |  profit factor '+(gl>0?(gp/gl).toFixed(2):(gp>0?'tak hingga':'-')));
-        row('Hari terbaik '+f2(best)+'  |  terburuk '+f2(worst)+'  |  turun maks '+dd.toFixed(2)+'  |  ekuitas terendah '+mn.toFixed(2)+'  |  lot maks '+ml.toFixed(2));
+        row('Ekuitas (floating): naik '+ew+'/'+en+' hari  |  turun maks '+dd.toFixed(2)+'  |  terendah '+mn.toFixed(2));
+        row('Hari terbaik '+f2(best)+'  |  terburuk '+f2(worst)+'  |  lot maks '+ml.toFixed(2));
         go.disabled=false;go.textContent='Ulangi';pr.textContent='Selesai.'}
       (function next(){
         if(r>=v.runs){fin();return}
@@ -1681,9 +1664,9 @@ function ujiUI(){
         ujiOne(sd,v.days,function(x){
           if(x.stopped)return;
           if(x.err&&!x.days){out.textContent='';row('EA berhenti: '+x.err,'var(--er)');go.disabled=false;pr.textContent='';return}
-          R.push(x);all=all.concat(x.days);cv.style.display='block';ujBars(cv,all);
-          var wn=x.days.filter(function(d){return d>0}).length,tt=x.days.reduce(function(a,b){return a+b},0);
-          row('Seed '+sd+': '+f2(tt)+'  |  profit '+wn+'/'+x.days.length+' hari  |  turun maks '+x.dd.toFixed(2)+'  |  order '+x.trades+(x.err?'  |  EA berhenti: '+x.err:'')+(x.halt?'  |  margin habis':''),x.err||x.halt?'var(--er)':'');
+          R.push(x);all=all.concat(ar(x));cv.style.display='block';ujBars(cv,all);
+          var wn=ar(x).filter(ok0).length,tt=ar(x).reduce(function(a,b){return a+b},0);
+          row('Seed '+sd+': '+f2(tt)+'  |  '+(EQ?'profit ':'tidak minus ')+wn+'/'+ar(x).length+' hari  |  turun maks '+x.dd.toFixed(2)+'  |  order '+x.trades+(x.err?'  |  EA berhenti: '+x.err:'')+(x.halt?'  |  margin habis':''),x.err||x.halt?'var(--er)':'');
           r++;next()},function(f){pr.textContent='Jalur '+(r+1)+'/'+v.runs+' (seed '+sd+'): '+Math.round(f*100)+'%'})})()
     },'ok');
     m.appendChild(el('div',{className:'bt'},[btn('Tutup',close),go]));

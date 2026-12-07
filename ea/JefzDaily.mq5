@@ -1,26 +1,23 @@
 //+------------------------------------------------------------------+
-//| JefzDaily.mq5 - target harian + batas rugi harian (dibuat JefzExpert)
-//| Grid kecil + martingale lunak. Untuk akun HEDGING.
+//| JefzDaily.mq5 - terus trading, tanpa stop loss (dibuat JefzExpert)
+//| Tutup hanya saat profit, buka keranjang baru terus-menerus. Untuk akun HEDGING.
 //+------------------------------------------------------------------+
 #property copyright "JefzExpert"
 #property strict
 #include <Trade\Trade.mqh>
 
-input long   MagicNumber   = 20261207;
-input double LotPer1000    = 0.01;   // lot awal per 1000 saldo
-input double LotMultiplier = 1.3;    // pengali lot tiap level
-input int    MaxLevels     = 10;     // maks posisi per keranjang
-input int    GridStep      = 4000;   // jarak antar level (poin)
-input double BasketTPPct   = 0.50;   // target keranjang (% saldo)
-input double DayTargetPct  = 0.50;   // berhenti hari ini bila ekuitas naik x% dari awal hari
-input double DayLossPct    = 20.0;   // tutup semua & berhenti hari ini bila ekuitas turun x% (makin besar = hari profit makin sering, tapi hari rugi makin dalam)
-input int    MaxSpread     = 300;    // maks spread untuk entri (poin)
-input int    FastMA        = 30;     // rata-rata close M1 untuk arah entri (kembali ke rata-rata)
+input long   MagicNumber    = 20261207;
+input double LotPer1000     = 0.002;  // lot awal per 1000 saldo (0.002 = lot 0.01 untuk saldo 5000)
+input double LotMultiplier  = 1.3;    // pengali lot tiap level
+input int    MaxLevels      = 1;      // maks posisi per keranjang (1 = tanpa grid, paling aman)
+input int    GridStep       = 4000;   // jarak level pertama (poin)
+input double GridGrow       = 1.15;   // jarak level berikutnya x kali ini
+input double BasketTPPct    = 0.03;   // target tutup keranjang (% saldo), tutup hanya saat profit
+input double EmergencyEqPct = 0.0;    // darurat: tutup semua bila ekuitas < x% saldo (0 = mati)
+input int    MaxSpread      = 300;    // maks spread untuk entri (poin)
+input int    FastMA         = 30;     // rata-rata close M1 untuk arah entri
 
 CTrade trade;
-int    DayId   = -1;
-double DayEq   = 0;
-bool   DayDone = false;
 
 int OnInit()
 {
@@ -84,25 +81,19 @@ double FastAvg()
 
 void OnTick()
 {
-   int d = (int)MathFloor(TimeCurrent() / 86400.0);
-   if(d != DayId) { DayId = d; DayEq = AccountInfoDouble(ACCOUNT_EQUITY); DayDone = false; }
-   if(DayDone) return;
-
    double eq = AccountInfoDouble(ACCOUNT_EQUITY);
    double bal = AccountInfoDouble(ACCOUNT_BALANCE);
-   double pl = eq - DayEq;
-   if(pl >= DayEq * DayTargetPct / 100.0 || pl <= -DayEq * DayLossPct / 100.0)
+   if(EmergencyEqPct > 0 && eq < bal * EmergencyEqPct / 100.0)
    {
       CloseAll();
-      DayDone = true;
-      Comment("Hari ini selesai: ", DoubleToString(pl, 2));
+      Comment("Darurat: ekuitas di bawah batas, semua ditutup.");
       return;
    }
 
    int mkt = 0, dir = -1;
    double lastLot = 0, lastPrice = 0, profit = 0;
    Scan(mkt, dir, lastLot, lastPrice, profit);
-   Comment("Posisi ", mkt, "  P/L hari ", DoubleToString(pl, 2), "  Target ", DoubleToString(DayEq * DayTargetPct / 100.0, 2));
+   Comment("Posisi ", mkt, "  P/L keranjang ", DoubleToString(profit, 2));
 
    double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
    double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
@@ -117,7 +108,7 @@ void OnTick()
 
    if(profit >= bal * BasketTPPct / 100.0) { CloseAll(); return; }
    if(mkt >= MaxLevels) return;
-   double step = GridStep * _Point;
+   double step = GridStep * _Point * MathPow(GridGrow, mkt - 1);
    double nl = NormLot(lastLot * LotMultiplier);
    if(dir == POSITION_TYPE_BUY  && ask <= lastPrice - step) trade.Buy(nl, _Symbol, 0, 0, 0, "JefzDaily");
    if(dir == POSITION_TYPE_SELL && bid >= lastPrice + step) trade.Sell(nl, _Symbol, 0, 0, 0, "JefzDaily");
