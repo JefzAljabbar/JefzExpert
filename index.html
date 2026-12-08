@@ -117,7 +117,7 @@ button:active{background:var(--ln)}
   <button id="bChk">Error</button><button id="bCopy">Salin</button><button id="bSave" class="ok">Simpan .mq4</button>
 </div>
 <div id="ov"><div id="md" role="dialog" aria-modal="true"></div></div>
-<input id="file" type="file" accept=".mqh,.mq4,.mq5,.txt" hidden>
+<input id="file" type="file" accept=".mqh,.mq4,.mq5,.txt,.ex4,.ex5" hidden><input id="fileConv" type="file" accept=".mq4,.mq5,.mqh,.txt,.ex4,.ex5" hidden>
 <script>
 (function(){
 'use strict';
@@ -378,6 +378,103 @@ function lint(c){
 
 
 /* ===== penerjemah MQL4 + mesin order (tanpa DOM) ===== */
+var CONV=(function(){
+function mapCalls(src,name,fn){var out='',i=0,re=new RegExp('(?<![\\w.])'+name+'\\s*\\(','g'),m;
+  while((m=re.exec(src))){var s=m.index,j=re.lastIndex,d=1,a=[],cur='',q=null;
+    for(;j<src.length&&d>0;j++){var ch=src[j];
+      if(q){cur+=ch;if(ch==='\\'){cur+=src[++j]}else if(ch===q)q=null;continue}
+      if(ch==='"'||ch==="'"){q=ch;cur+=ch;continue}
+      if(ch==='('||ch==='['){d++;cur+=ch}else if(ch===')'||ch===']'){d--;if(d>0)cur+=ch}
+      else if(ch===','&&d===1){a.push(cur.trim());cur=''}else cur+=ch}
+    a.push(cur.trim());if(a.length===1&&a[0]==='')a=[];
+    var r=fn(a);if(r==null){continue}
+    out+=src.slice(i,s)+r;i=j;re.lastIndex=j}
+  return out+src.slice(i)}
+function ra(src,re,to){return src.replace(re,to)}
+function defs(src,notes){var has=function(r){return r.test(src)};return has}
+function addHelper(src,h){return src.replace(/\s*$/,'\n')+'\n'+h+'\n'}
+function looks5(s){return /#include\s*<Trade|\bCTrade\b|\bPositionGet\w+\s*\(|\bSymbolInfoDouble\s*\(|\bPositionsTotal\s*\(|^\s*input\s/m.test(s)}
+
+/* ---------------- MQL4 -> MQL5 ---------------- */
+function conv45(src){var notes=[],magic='MagicNumber',has=function(r){return r.test(src)};
+  if(!has(/\bMagicNumber\b/))magic=null;
+  if(has(/\bOP_(BUY|SELL)(STOP|LIMIT)\b/))notes.push('Order pending dipakai: di MQL5 posisi dan order pending terpisah (PositionsTotal vs OrdersTotal). Periksa loop yang membaca order.');
+  if(has(/\bi(MA|RSI|ATR|MACD|Stochastic|Bands|CCI|ADX|Momentum|WPR|SAR|Envelopes)\s*\(/))notes.push('Indikator iMA/iRSI/dll di MQL5 memakai handle + CopyBuffer. Ubah manual (iClose/iHigh/iLow/iOpen tetap bisa).');
+  if(has(/\bObject\w+\s*\(|\bWindow\w+\s*\(|\bGlobalVariable\w+\s*\(/))notes.push('Fungsi objek/jendela/variabel global MQL4 mungkin perlu penyesuaian manual.');
+  src=src.replace(/\bextern\b/g,'input');
+  /* OrderSend -> CTrade, tetap mengembalikan tiket (int) agar cek "< 0" tetap jalan */
+  src=mapCalls(src,'OrderSend',function(a){if(a.length<7)return null;
+    var sym=a[0]||'_Symbol',ty=a[1],lot=a[2],px=a[3],sl=a[4+1],tp=a[6],cm=a[7]||'""',mg=a[8];if(mg&&/^[A-Za-z_]\w*$/.test(mg))magic=mg;
+    var mk=function(fn,args){return '('+'trade.'+fn+'('+args+')?(int)trade.ResultOrder():-1)'};
+    var M={OP_BUY:['Buy',[lot,sym,'0',sl,tp,cm]],OP_SELL:['Sell',[lot,sym,'0',sl,tp,cm]],OP_BUYSTOP:['BuyStop',[lot,px,sym,sl,tp,'ORDER_TIME_GTC','0',cm]],OP_SELLSTOP:['SellStop',[lot,px,sym,sl,tp,'ORDER_TIME_GTC','0',cm]],OP_BUYLIMIT:['BuyLimit',[lot,px,sym,sl,tp,'ORDER_TIME_GTC','0',cm]],OP_SELLLIMIT:['SellLimit',[lot,px,sym,sl,tp,'ORDER_TIME_GTC','0',cm]]};
+    if(M[ty])return mk(M[ty][0],M[ty][1].join(', '));
+    return '(('+ty+')==OP_BUY?'+mk('Buy',[lot,sym,'0',sl,tp,cm].join(', '))+':'+mk('Sell',[lot,sym,'0',sl,tp,cm].join(', '))+')'});
+  src=mapCalls(src,'OrderClose',function(a){return a.length>=1?'(trade.PositionClose('+a[0]+'))':null});
+  src=mapCalls(src,'OrderModify',function(a){return a.length>=4?'(trade.PositionModify('+a[0]+', '+a[2]+', '+a[3]+'))':null});
+  src=mapCalls(src,'OrderDelete',function(a){return a.length>=1?'(trade.OrderDelete('+a[0]+'))':null});
+  src=mapCalls(src,'OrderSelect',function(a){if(a.length<2)return null;return /SELECT_BY_TICKET/.test(a[1])?'PositionSelectByTicket('+a[0]+')':'(PositionGetTicket('+a[0]+')>0)'});
+  var G={OrderSymbol:'PositionGetString(POSITION_SYMBOL)',OrderMagicNumber:'PositionGetInteger(POSITION_MAGIC)',OrderType:'PositionGetInteger(POSITION_TYPE)',OrderLots:'PositionGetDouble(POSITION_VOLUME)',OrderOpenPrice:'PositionGetDouble(POSITION_PRICE_OPEN)',OrderProfit:'PositionGetDouble(POSITION_PROFIT)',OrderSwap:'PositionGetDouble(POSITION_SWAP)',OrderStopLoss:'PositionGetDouble(POSITION_SL)',OrderTakeProfit:'PositionGetDouble(POSITION_TP)',OrderTicket:'PositionGetInteger(POSITION_TICKET)',OrderComment:'PositionGetString(POSITION_COMMENT)',OrderOpenTime:'PositionGetInteger(POSITION_TIME)',OrderCommission:'0.0',
+    OrdersTotal:'PositionsTotal()',AccountBalance:'AccountInfoDouble(ACCOUNT_BALANCE)',AccountEquity:'AccountInfoDouble(ACCOUNT_EQUITY)',AccountFreeMargin:'AccountInfoDouble(ACCOUNT_MARGIN_FREE)',AccountMargin:'AccountInfoDouble(ACCOUNT_MARGIN)',AccountProfit:'AccountInfoDouble(ACCOUNT_PROFIT)',AccountLeverage:'AccountInfoInteger(ACCOUNT_LEVERAGE)',Symbol:'_Symbol',Period:'_Period'};
+  Object.keys(G).forEach(function(k){src=src.replace(new RegExp('(?<![\\w.])'+k+'\\s*\\(\\s*\\)','g'),G[k])});
+  var MI={MODE_LOTSTEP:'SymbolInfoDouble(@,SYMBOL_VOLUME_STEP)',MODE_MINLOT:'SymbolInfoDouble(@,SYMBOL_VOLUME_MIN)',MODE_MAXLOT:'SymbolInfoDouble(@,SYMBOL_VOLUME_MAX)',MODE_POINT:'SymbolInfoDouble(@,SYMBOL_POINT)',MODE_TICKVALUE:'SymbolInfoDouble(@,SYMBOL_TRADE_TICK_VALUE)',MODE_TICKSIZE:'SymbolInfoDouble(@,SYMBOL_TRADE_TICK_SIZE)',MODE_BID:'SymbolInfoDouble(@,SYMBOL_BID)',MODE_ASK:'SymbolInfoDouble(@,SYMBOL_ASK)',MODE_SPREAD:'SymbolInfoInteger(@,SYMBOL_SPREAD)',MODE_DIGITS:'SymbolInfoInteger(@,SYMBOL_DIGITS)',MODE_STOPLEVEL:'SymbolInfoInteger(@,SYMBOL_TRADE_STOPS_LEVEL)'};
+  src=mapCalls(src,'MarketInfo',function(a){if(a.length!==2||!MI[a[1]])return null;return MI[a[1]].replace('@',a[0]||'_Symbol')});
+  src=src.replace(/RefreshRates\s*\(\s*\)\s*;/g,'');
+  src=src.replace(/(?<![\w.])Bid\b(?!\s*\()/g,'SymbolInfoDouble(_Symbol,SYMBOL_BID)').replace(/(?<![\w.])Ask\b(?!\s*\()/g,'SymbolInfoDouble(_Symbol,SYMBOL_ASK)').replace(/(?<![\w.])Point\b(?!\s*\()/g,'_Point').replace(/(?<![\w.])Digits\b(?!\s*\()/g,'_Digits');
+  src=src.replace(/\bOP_BUYSTOP\b/g,'ORDER_TYPE_BUY_STOP').replace(/\bOP_SELLSTOP\b/g,'ORDER_TYPE_SELL_STOP').replace(/\bOP_BUYLIMIT\b/g,'ORDER_TYPE_BUY_LIMIT').replace(/\bOP_SELLLIMIT\b/g,'ORDER_TYPE_SELL_LIMIT').replace(/\bOP_BUY\b/g,'POSITION_TYPE_BUY').replace(/\bOP_SELL\b/g,'POSITION_TYPE_SELL');
+  src=src.replace(/\bint\s+init\s*\(\s*\)/,'int OnInit()').replace(/\bint\s+start\s*\(\s*\)/,'void OnTick()').replace(/\bint\s+deinit\s*\(\s*\)/,'void OnDeinit(const int reason)');
+  if(!/#include\s*<Trade[\\\/]Trade\.mqh>/.test(src)){var pr=src.match(/^#property[^\n]*\n/gm);var inc='#include <Trade\\Trade.mqh>\n';
+    if(pr){var at=src.lastIndexOf(pr[pr.length-1])+pr[pr.length-1].length;src=src.slice(0,at)+inc+src.slice(at)}else src=inc+src}
+  if(!/\bCTrade\s+trade\b/.test(src)){var ix=src.indexOf('Trade.mqh>');ix=src.indexOf('\n',ix)+1;src=src.slice(0,ix)+'\nCTrade trade;\n'+src.slice(ix)}
+  var init='   trade.SetExpertMagicNumber('+(magic||'0')+');\n'+(/\bSlippage\b/.test(src)?'   trade.SetDeviationInPoints(Slippage);\n':'');
+  if(/\bint\s+OnInit\s*\(\s*\)\s*\{/.test(src))src=src.replace(/(\bint\s+OnInit\s*\(\s*\)\s*\{)/,'$1\n'+init.replace(/\n$/,''));
+  else if(/\bint\s+OnInit\s*\(\s*\)/.test(src))src=src.replace(/(\bint\s+OnInit\s*\(\s*\)\s*\n\s*\{)/,'$1\n'+init.replace(/\n$/,''));
+  else src=src.replace(/\s*$/,'\n')+'\nint OnInit()\n{\n'+init+'   return(INIT_SUCCEEDED);\n}\n';
+  notes.push('Akun MT5 harus HEDGING agar beberapa posisi per simbol bisa terbuka (akun netting menggabungkan posisi).');
+  notes.push('Hasil konversi otomatis: kompilasi di MetaEditor dan periksa hasilnya sebelum dipakai.');
+  return{code:src,notes:notes,to:5}}
+
+/* ---------------- MQL5 -> MQL4 ---------------- */
+function conv54(src){var notes=[],vars=[],magic='0',dev='5',used=false,has=function(r){return r.test(src)};
+  if(has(/\bMqlTradeRequest\b|\bMqlTick\b|\bMqlRates\b|\bMqlDateTime\b/))notes.push('Struct MqlTradeRequest/MqlTick/MqlRates/MqlDateTime tidak dikonversi otomatis.');
+  if(has(/\bCopyBuffer\s*\(|\bi(MA|RSI|ATR|MACD|Stochastic|Bands|CCI|ADX)\s*\(\s*_?\w+\s*,\s*[\w_]+\s*,[^;]*\)\s*;/))notes.push('Indikator berbasis handle + CopyBuffer perlu ditulis ulang dengan iMA/iRSI gaya MQL4.');
+  if(has(/\bHistory(Deal|Order)\w*\s*\(/))notes.push('Fungsi History* MQL5 tidak dikonversi; MQL4 memakai OrdersHistoryTotal/OrderSelect(..., MODE_HISTORY).');
+  src=src.replace(/\binput\b/g,'extern').replace(/#include\s*<Trade[\\\/]Trade\.mqh>[ \t]*\n?/g,'');
+  src=src.replace(/\bCTrade\s+(\w+)\s*;[ \t]*\n?/g,function(x,v){vars.push(v);return ''});
+  vars.forEach(function(v){var q='(?<![\\w.])'+v+'\\.';
+    src=src.replace(new RegExp(q+'SetExpertMagicNumber\\s*\\(([^;]*)\\)\\s*;[ \\t]*\\n?','g'),function(x,m){magic=m.trim();return ''});
+    src=src.replace(new RegExp(q+'SetDeviationInPoints\\s*\\(([^;]*)\\)\\s*;[ \\t]*\\n?','g'),function(x,m){dev=m.trim();return ''});
+    src=src.replace(new RegExp(q+'Set(TypeFilling|AsyncMode|MarginMode)\\w*\\s*\\([^;]*\\)\\s*;[ \\t]*\\n?','g'),'')});
+  var sym=function(s){return s&&s!=='NULL'?s:'Symbol()'},hasM=function(){return true};
+  vars.forEach(function(v){var q=v+'\\.';
+    var snd=function(op,lot,s,px,sl,tp,cm){return '(OrderSend('+sym(s)+', '+op+', '+lot+', '+px+', '+dev+', '+(sl||'0')+', '+(tp||'0')+', '+(cm||'""')+', '+magic+', 0, clrNONE)>0)'};
+    src=mapCalls(src,q+'Buy',function(a){return a.length>=1?snd('OP_BUY',a[0],a[1],'Ask',a[3],a[4],a[5]):null});
+    src=mapCalls(src,q+'Sell',function(a){return a.length>=1?snd('OP_SELL',a[0],a[1],'Bid',a[3],a[4],a[5]):null});
+    [['BuyStop','OP_BUYSTOP'],['SellStop','OP_SELLSTOP'],['BuyLimit','OP_BUYLIMIT'],['SellLimit','OP_SELLLIMIT']].forEach(function(p){src=mapCalls(src,q+p[0],function(a){return a.length>=2?snd(p[1],a[0],a[2],a[1],a[3],a[4],a[7]):null})});
+    src=mapCalls(src,q+'PositionClose',function(a){used=true;return a.length>=1?'__ClosePos('+a[0]+')':null});
+    src=mapCalls(src,q+'PositionModify',function(a){return a.length>=3?'(OrderSelect('+a[0]+', SELECT_BY_TICKET)&&OrderModify('+a[0]+', OrderOpenPrice(), '+a[1]+', '+a[2]+', 0, clrNONE))':null});
+    src=mapCalls(src,q+'OrderDelete',function(a){return a.length>=1?'OrderDelete('+a[0]+')':null});
+    src=src.replace(new RegExp('(?<![\\w.])'+v+'\\.ResultRetcode\\s*\\(\\s*\\)','g'),'GetLastError()').replace(new RegExp('(?<![\\w.])'+v+'\\.ResultOrder\\s*\\(\\s*\\)','g'),'OrderTicket()')});
+  src=mapCalls(src,'PositionGetTicket',function(a){return a.length===1?'(OrderSelect('+a[0]+', SELECT_BY_POS, MODE_TRADES)?OrderTicket():0)':null});
+  src=mapCalls(src,'PositionSelectByTicket',function(a){return a.length===1?'OrderSelect('+a[0]+', SELECT_BY_TICKET)':null});
+  var PG={POSITION_SYMBOL:'OrderSymbol()',POSITION_MAGIC:'OrderMagicNumber()',POSITION_TYPE:'OrderType()',POSITION_TICKET:'OrderTicket()',POSITION_TIME:'OrderOpenTime()',POSITION_COMMENT:'OrderComment()',POSITION_VOLUME:'OrderLots()',POSITION_PRICE_OPEN:'OrderOpenPrice()',POSITION_PROFIT:'OrderProfit()',POSITION_SWAP:'OrderSwap()',POSITION_SL:'OrderStopLoss()',POSITION_TP:'OrderTakeProfit()',POSITION_PRICE_CURRENT:'(OrderType()==OP_BUY?Bid:Ask)'};
+  ['PositionGetString','PositionGetInteger','PositionGetDouble'].forEach(function(f){src=mapCalls(src,f,function(a){return a.length===1&&PG[a[0]]?PG[a[0]]:null})});
+  src=src.replace(/(?<![\w.])PositionsTotal\s*\(\s*\)/g,'OrdersTotal()');
+  var SD={SYMBOL_VOLUME_STEP:'MODE_LOTSTEP',SYMBOL_VOLUME_MIN:'MODE_MINLOT',SYMBOL_VOLUME_MAX:'MODE_MAXLOT',SYMBOL_POINT:'MODE_POINT',SYMBOL_TRADE_TICK_VALUE:'MODE_TICKVALUE',SYMBOL_TRADE_TICK_SIZE:'MODE_TICKSIZE',SYMBOL_SPREAD:'MODE_SPREAD',SYMBOL_DIGITS:'MODE_DIGITS',SYMBOL_TRADE_STOPS_LEVEL:'MODE_STOPLEVEL'};
+  ['SymbolInfoDouble','SymbolInfoInteger'].forEach(function(f){src=mapCalls(src,f,function(a){if(a.length!==2)return null;var own=/^(_Symbol|Symbol\(\)|NULL)$/.test(a[0]);
+    if(a[1]==='SYMBOL_ASK')return own?'Ask':'MarketInfo('+a[0]+', MODE_ASK)';if(a[1]==='SYMBOL_BID')return own?'Bid':'MarketInfo('+a[0]+', MODE_BID)';
+    return SD[a[1]]?'MarketInfo('+sym(a[0])+', '+SD[a[1]]+')':null})});
+  var AC={ACCOUNT_BALANCE:'AccountBalance()',ACCOUNT_EQUITY:'AccountEquity()',ACCOUNT_MARGIN_FREE:'AccountFreeMargin()',ACCOUNT_MARGIN:'AccountMargin()',ACCOUNT_PROFIT:'AccountProfit()',ACCOUNT_LEVERAGE:'AccountLeverage()'};
+  ['AccountInfoDouble','AccountInfoInteger'].forEach(function(f){src=mapCalls(src,f,function(a){return a.length===1&&AC[a[0]]?AC[a[0]]:null})});
+  src=src.replace(/\bPOSITION_TYPE_BUY\b/g,'OP_BUY').replace(/\bPOSITION_TYPE_SELL\b/g,'OP_SELL').replace(/\bORDER_TYPE_BUY_STOP\b/g,'OP_BUYSTOP').replace(/\bORDER_TYPE_SELL_STOP\b/g,'OP_SELLSTOP').replace(/\bORDER_TYPE_BUY_LIMIT\b/g,'OP_BUYLIMIT').replace(/\bORDER_TYPE_SELL_LIMIT\b/g,'OP_SELLLIMIT').replace(/\bORDER_TYPE_BUY\b/g,'OP_BUY').replace(/\bORDER_TYPE_SELL\b/g,'OP_SELL');
+  src=src.replace(/(?<![\w.])_Symbol\b/g,'Symbol()').replace(/(?<![\w.])_Point\b/g,'Point').replace(/(?<![\w.])_Digits\b/g,'Digits').replace(/(?<![\w.])_Period\b/g,'Period()');
+  if(used)src=addHelper(src,'bool __ClosePos(int tk)\n{\n   if(!OrderSelect(tk, SELECT_BY_TICKET)) return(false);\n   RefreshRates();\n   double p = (OrderType() == OP_BUY) ? Bid : Ask;\n   return(OrderClose(tk, OrderLots(), p, '+dev+', clrNONE));\n}');
+  notes.push('Di MQL4, OrdersTotal() juga menghitung order pending; loop yang hanya mengharapkan posisi perlu filter OrderType() <= OP_SELL.');
+  notes.push('Hasil konversi otomatis: kompilasi di MetaEditor dan periksa hasilnya sebelum dipakai.');
+  return{code:src,notes:notes,to:4}}
+function convert(src){return looks5(src)?conv54(src):conv45(src)}
+return{conv45:conv45,conv54:conv54,looks5:looks5,convert:convert}})();
+if(typeof module!=='undefined')module.exports=CONV;
+
 var MQL=(function(){
 var MODE=4;
 function tr5(src){var vars=[];
@@ -1027,24 +1124,20 @@ function ghStatus(){return ghOn()?'GitHub: '+GH.owner+'/'+GH.repo:'GitHub belum 
 
 /* ---------- preset ---------- */
 var EA_D4=`//+------------------------------------------------------------------+
-//| JefzDaily.mq4 - terus trading, tanpa stop loss (dibuat JefzExpert)
-//| Keranjang grid kecil: tutup hanya saat profit, buka keranjang baru terus-menerus
+//| JefzDaily.mq4 - beberapa lapis posisi terbuka sekaligus (dibuat JefzExpert)
+//| Tiap lapis punya TP sendiri, tanpa stop loss. Lapis baru dibuka begitu ada yang tertutup.
 //+------------------------------------------------------------------+
 #property copyright "JefzExpert"
 #property strict
 
-extern int    MagicNumber   = 20261207;
-extern double LotPer1000    = 0.002;  // lot awal per 1000 saldo (0.002 = lot 0.01 untuk saldo 5000)
-extern double LotMultiplier = 1.3;    // pengali lot tiap level
-extern int    MaxLevels     = 1;      // maks posisi per keranjang (1 = tanpa grid, paling aman)
-extern int    GridStep      = 4000;   // jarak antar level (poin)
-extern double BasketTPPct   = 0.03;   // target tutup keranjang (% saldo), tutup hanya saat profit
-extern int    MaxSpread     = 300;    // maks spread untuk entri (poin)
-extern int    FastMA        = 30;     // MA M1 untuk arah entri (kembali ke rata-rata)
-extern double GridGrow      = 1.15;   // jarak level berikutnya x kali ini
-extern double EmergencyEqPct = 0.0;  // darurat: tutup semua bila ekuitas < x% saldo (0 = mati, tidak pernah realisasi rugi)
-extern int    Slippage      = 5;
-
+extern int    MagicNumber = 20261207;
+extern double LotPer1000  = 0.001;  // lot tiap lapis per 1000 saldo (0.001 = lot 0.01 untuk saldo 10000)
+extern int    Layers      = 3;      // jumlah lapis posisi terbuka bersamaan
+extern int    LayerGap    = 2500;   // jarak minimum antar lapis (poin)
+extern int    LayerTP     = 1500;   // TP tiap lapis (poin), tutup hanya saat profit
+extern int    MaxSpread   = 300;    // maks spread untuk entri (poin)
+extern int    FastMA      = 30;     // MA M1 untuk arah entri (kembali ke rata-rata)
+extern int    Slippage    = 5;
 
 int OnInit(){ return(INIT_SUCCEEDED); }
 
@@ -1060,99 +1153,52 @@ double NormLot(double lot)
    return(NormalizeDouble(lot, 3));
 }
 
-void Scan(int &mkt, int &dir, double &lastLot, double &lastPrice, double &profit)
-{
-   mkt = 0; dir = -1; lastLot = 0; lastPrice = 0; profit = 0;
-   int lastTicket = 0;
-   for(int i = OrdersTotal() - 1; i >= 0; i--)
-   {
-      if(!OrderSelect(i, SELECT_BY_POS, MODE_TRADES)) continue;
-      if(OrderSymbol() != Symbol() || OrderMagicNumber() != MagicNumber) continue;
-      int t = OrderType();
-      if(t != OP_BUY && t != OP_SELL) continue;
-      mkt++;
-      dir = t;
-      profit += OrderProfit() + OrderSwap() + OrderCommission();
-      if(OrderTicket() > lastTicket)
-      {
-         lastTicket = OrderTicket();
-         lastLot = OrderLots();
-         lastPrice = OrderOpenPrice();
-      }
-   }
-}
-
-void CloseAll()
-{
-   for(int i = OrdersTotal() - 1; i >= 0; i--)
-   {
-      if(!OrderSelect(i, SELECT_BY_POS, MODE_TRADES)) continue;
-      if(OrderSymbol() != Symbol() || OrderMagicNumber() != MagicNumber) continue;
-      int t = OrderType();
-      RefreshRates();
-      if(t == OP_BUY)       OrderClose(OrderTicket(), OrderLots(), Bid, Slippage, clrNONE);
-      else if(t == OP_SELL) OrderClose(OrderTicket(), OrderLots(), Ask, Slippage, clrNONE);
-      else                  OrderDelete(OrderTicket());
-   }
-}
-
-void OpenMarket(int type, double lot)
-{
-   RefreshRates();
-   double price = (type == OP_BUY) ? Ask : Bid;
-   int tk = OrderSend(Symbol(), type, lot, price, Slippage, 0, 0, "JefzDaily", MagicNumber, 0, (type == OP_BUY) ? clrBlue : clrRed);
-   if(tk < 0) Print("OrderSend gagal: ", GetLastError());
-}
-
 void OnTick()
 {
-   if(EmergencyEqPct > 0 && AccountEquity() < AccountBalance() * EmergencyEqPct / 100.0)
+   int n = 0;
+   double nearest = 1000000;
+   for(int i = OrdersTotal() - 1; i >= 0; i--)
    {
-      CloseAll();
-      Comment("Darurat: ekuitas di bawah batas, semua ditutup.");
-      return;
+      if(!OrderSelect(i, SELECT_BY_POS, MODE_TRADES)) continue;
+      if(OrderSymbol() != Symbol() || OrderMagicNumber() != MagicNumber) continue;
+      if(OrderType() != OP_BUY && OrderType() != OP_SELL) continue;
+      n++;
+      double d = MathAbs(OrderOpenPrice() - Bid);
+      if(d < nearest) nearest = d;
    }
+   if(n >= Layers) return;
+   if((Ask - Bid) / Point > MaxSpread) return;
+   if(n > 0 && nearest < LayerGap * Point) return;
 
-   int mkt = 0, dir = -1;
-   double lastLot = 0, lastPrice = 0, profit = 0;
-   Scan(mkt, dir, lastLot, lastPrice, profit);
-   Comment("Posisi ", mkt, "  P/L keranjang ", DoubleToString(profit, 2));
-
-   if(mkt == 0)
+   double ma = iMA(NULL, PERIOD_M1, FastMA, 0, MODE_SMA, PRICE_CLOSE, 0);
+   double lot = NormLot(AccountBalance() / 1000.0 * LotPer1000);
+   RefreshRates();
+   if(Bid > ma)
    {
-      if((Ask - Bid) / Point > MaxSpread) return;
-      double ma = iMA(NULL, PERIOD_M1, FastMA, 0, MODE_SMA, PRICE_CLOSE, 0);
-      double lot = NormLot(AccountBalance() / 1000.0 * LotPer1000);
-      if(Bid > ma) OpenMarket(OP_SELL, lot);
-      else         OpenMarket(OP_BUY, lot);
-      return;
+      if(OrderSend(Symbol(), OP_SELL, lot, Bid, Slippage, 0, NormalizeDouble(Bid - LayerTP * Point, Digits), "JefzDaily", MagicNumber, 0, clrRed) < 0)
+         Print("Sell gagal: ", GetLastError());
    }
-
-   if(profit >= AccountBalance() * BasketTPPct / 100.0) { CloseAll(); return; }
-   if(mkt >= MaxLevels) return;
-   double step = GridStep * Point * MathPow(GridGrow, mkt - 1);
-   double nl = NormLot(lastLot * LotMultiplier);
-   if(dir == OP_BUY  && Ask <= lastPrice - step) OpenMarket(OP_BUY, nl);
-   if(dir == OP_SELL && Bid >= lastPrice + step) OpenMarket(OP_SELL, nl);
+   else
+   {
+      if(OrderSend(Symbol(), OP_BUY, lot, Ask, Slippage, 0, NormalizeDouble(Ask + LayerTP * Point, Digits), "JefzDaily", MagicNumber, 0, clrBlue) < 0)
+         Print("Buy gagal: ", GetLastError());
+   }
 }
 `,EA_D5=`//+------------------------------------------------------------------+
-//| JefzDaily.mq5 - terus trading, tanpa stop loss (dibuat JefzExpert)
-//| Tutup hanya saat profit, buka keranjang baru terus-menerus. Untuk akun HEDGING.
+//| JefzDaily.mq5 - beberapa lapis posisi terbuka sekaligus (dibuat JefzExpert)
+//| Tiap lapis punya TP sendiri, tanpa stop loss. Untuk akun HEDGING.
 //+------------------------------------------------------------------+
 #property copyright "JefzExpert"
 #property strict
 #include <Trade\\Trade.mqh>
 
-input long   MagicNumber    = 20261207;
-input double LotPer1000     = 0.002;  // lot awal per 1000 saldo (0.002 = lot 0.01 untuk saldo 5000)
-input double LotMultiplier  = 1.3;    // pengali lot tiap level
-input int    MaxLevels      = 1;      // maks posisi per keranjang (1 = tanpa grid, paling aman)
-input int    GridStep       = 4000;   // jarak level pertama (poin)
-input double GridGrow       = 1.15;   // jarak level berikutnya x kali ini
-input double BasketTPPct    = 0.03;   // target tutup keranjang (% saldo), tutup hanya saat profit
-input double EmergencyEqPct = 0.0;    // darurat: tutup semua bila ekuitas < x% saldo (0 = mati)
-input int    MaxSpread      = 300;    // maks spread untuk entri (poin)
-input int    FastMA         = 30;     // rata-rata close M1 untuk arah entri
+input long   MagicNumber = 20261207;
+input double LotPer1000  = 0.001;  // lot tiap lapis per 1000 saldo (0.001 = lot 0.01 untuk saldo 10000)
+input int    Layers      = 3;      // jumlah lapis posisi terbuka bersamaan
+input int    LayerGap    = 2500;   // jarak minimum antar lapis (poin)
+input int    LayerTP     = 1500;   // TP tiap lapis (poin), tutup hanya saat profit
+input int    MaxSpread   = 300;    // maks spread untuk entri (poin)
+input int    FastMA      = 30;     // rata-rata close M1 untuk arah entri
 
 CTrade trade;
 
@@ -1175,40 +1221,6 @@ double NormLot(double lot)
    return(NormalizeDouble(lot, 3));
 }
 
-void Scan(int &mkt, int &dir, double &lastLot, double &lastPrice, double &profit)
-{
-   mkt = 0; dir = -1; lastLot = 0; lastPrice = 0; profit = 0;
-   ulong lastTicket = 0;
-   for(int i = PositionsTotal() - 1; i >= 0; i--)
-   {
-      ulong tk = PositionGetTicket(i);
-      if(tk == 0) continue;
-      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
-      if(PositionGetInteger(POSITION_MAGIC) != MagicNumber) continue;
-      mkt++;
-      dir = (int)PositionGetInteger(POSITION_TYPE);
-      profit += PositionGetDouble(POSITION_PROFIT) + PositionGetDouble(POSITION_SWAP);
-      if(tk > lastTicket)
-      {
-         lastTicket = tk;
-         lastLot = PositionGetDouble(POSITION_VOLUME);
-         lastPrice = PositionGetDouble(POSITION_PRICE_OPEN);
-      }
-   }
-}
-
-void CloseAll()
-{
-   for(int i = PositionsTotal() - 1; i >= 0; i--)
-   {
-      ulong tk = PositionGetTicket(i);
-      if(tk == 0) continue;
-      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
-      if(PositionGetInteger(POSITION_MAGIC) != MagicNumber) continue;
-      if(!trade.PositionClose(tk)) Print("Close gagal: ", trade.ResultRetcode());
-   }
-}
-
 double FastAvg()
 {
    double s = 0;
@@ -1218,37 +1230,29 @@ double FastAvg()
 
 void OnTick()
 {
-   double eq = AccountInfoDouble(ACCOUNT_EQUITY);
-   double bal = AccountInfoDouble(ACCOUNT_BALANCE);
-   if(EmergencyEqPct > 0 && eq < bal * EmergencyEqPct / 100.0)
-   {
-      CloseAll();
-      Comment("Darurat: ekuitas di bawah batas, semua ditutup.");
-      return;
-   }
-
-   int mkt = 0, dir = -1;
-   double lastLot = 0, lastPrice = 0, profit = 0;
-   Scan(mkt, dir, lastLot, lastPrice, profit);
-   Comment("Posisi ", mkt, "  P/L keranjang ", DoubleToString(profit, 2));
-
    double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
    double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
-   if(mkt == 0)
+   int n = 0;
+   double nearest = 1000000;
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
    {
-      if((ask - bid) / _Point > MaxSpread) return;
-      double lot = NormLot(bal / 1000.0 * LotPer1000);
-      if(bid > FastAvg()) trade.Sell(lot, _Symbol, 0, 0, 0, "JefzDaily");
-      else                trade.Buy(lot, _Symbol, 0, 0, 0, "JefzDaily");
-      return;
+      ulong tk = PositionGetTicket(i);
+      if(tk == 0) continue;
+      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+      if(PositionGetInteger(POSITION_MAGIC) != MagicNumber) continue;
+      n++;
+      double d = MathAbs(PositionGetDouble(POSITION_PRICE_OPEN) - bid);
+      if(d < nearest) nearest = d;
    }
+   if(n >= Layers) return;
+   if((ask - bid) / _Point > MaxSpread) return;
+   if(n > 0 && nearest < LayerGap * _Point) return;
 
-   if(profit >= bal * BasketTPPct / 100.0) { CloseAll(); return; }
-   if(mkt >= MaxLevels) return;
-   double step = GridStep * _Point * MathPow(GridGrow, mkt - 1);
-   double nl = NormLot(lastLot * LotMultiplier);
-   if(dir == POSITION_TYPE_BUY  && ask <= lastPrice - step) trade.Buy(nl, _Symbol, 0, 0, 0, "JefzDaily");
-   if(dir == POSITION_TYPE_SELL && bid >= lastPrice + step) trade.Sell(nl, _Symbol, 0, 0, 0, "JefzDaily");
+   double lot = NormLot(AccountInfoDouble(ACCOUNT_BALANCE) / 1000.0 * LotPer1000);
+   if(bid > FastAvg())
+      trade.Sell(lot, _Symbol, 0, 0, NormalizeDouble(bid - LayerTP * _Point, _Digits), "JefzDaily");
+   else
+      trade.Buy(lot, _Symbol, 0, 0, NormalizeDouble(ask + LayerTP * _Point, _Digits), "JefzDaily");
 }
 `,SK5=`#property strict
 #include <Trade\\Trade.mqh>
@@ -1266,7 +1270,7 @@ void OnTick()
 
 }
 `;
-var BI=M5?[{n:'Kerangka EA kosong (MQL5)',t:'ea',c:SK5},{n:'JefzDaily: terus open, tanpa SL (MQL5)',t:'ea',c:EA_D5}]:[{n:'Kerangka EA kosong',t:'ea',c:SN['Kerangka EA kosong']},{n:'Grid + Marti + Trailing (EA lengkap)',t:'ea',c:defaultEA()},{n:'JefzDaily: terus open, tanpa SL (MQL4)',t:'ea',c:EA_D4}];
+var BI=M5?[{n:'Kerangka EA kosong (MQL5)',t:'ea',c:SK5},{n:'JefzDaily: 3 lapis, TP per lapis (MQL5)',t:'ea',c:EA_D5}]:[{n:'Kerangka EA kosong',t:'ea',c:SN['Kerangka EA kosong']},{n:'Grid + Marti + Trailing (EA lengkap)',t:'ea',c:defaultEA()},{n:'JefzDaily: 3 lapis, TP per lapis (MQL4)',t:'ea',c:EA_D4}];
 function ordered(o,key){var q=(S.ord&&S.ord[key])||[],h=Object.prototype.hasOwnProperty,r=q.filter(function(k,i){return h.call(o,k)&&q.indexOf(k)===i});Object.keys(o).forEach(function(k){if(r.indexOf(k)<0)r.push(k)});return r}
 function sortable(box,done){[].forEach.call(box.querySelectorAll('.dh'),function(h){h.addEventListener('pointerdown',function(e){e.preventDefault();var row=h.parentNode,md=$('#md');try{box.setPointerCapture(e.pointerId)}catch(x){}row.classList.add('mv');
   function mv(ev){var rs=[].filter.call(box.children,function(r){return r!==row}),af=null;
@@ -1386,7 +1390,8 @@ function importUI(text,list){var EF=fns();modal('Impor fungsi',function(m){
     if(rep.length&&!(await ask('Fungsi ini akan ditimpa: '+rep.join(', ')+'. Lanjut?'))){importUI(text,list);return}
     sel.forEach(function(r){place(text.slice(r.f.start,r.f.end),r.s.value)});close();say('Diimpor: '+sel.length+' fungsi','var(--ok)')},'ok')]));
   m.appendChild(el('div',{className:'bt'},[btn('Ganti seluruh editor dengan file ini',async function(){if(await ask('Seluruh isi editor akan tertimpa file ini. Lanjut?')){cm.setValue(text);close()}else importUI(text,list)})]))})}
-$('#file').addEventListener('change',function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(){var t=String(r.result),l=fns(t);if(!l.length){modal('Impor',function(m){m.appendChild(el('p',{textContent:'Tidak ada fungsi ditemukan di file ini.'}));m.appendChild(btn('Tutup',close))});return}importUI(t,l)};r.readAsText(f);e.target.value=''});
+function exMsg(){modal('File terkompilasi (.ex4/.ex5)',function(m){m.appendChild(el('p',{textContent:'File .ex4/.ex5 tidak bisa dibaca atau dikonversi di sini. Tester hanya menjalankan kode sumber (.mq4/.mq5), dan mendekompilasi EA terkompilasi tidak didukung. Gunakan file sumber asli EA Anda, misalnya dari folder MQL4/Experts atau MQL5/Experts di MetaTrader.'}));m.appendChild(btn('Tutup',close))})}
+$('#file').addEventListener('change',function(e){var f=e.target.files[0];if(!f)return;if(/\.ex[45]$/i.test(f.name)){e.target.value='';exMsg();return}var r=new FileReader();r.onload=function(){var t=String(r.result),l=fns(t);if(!l.length){modal('Impor',function(m){m.appendChild(el('p',{textContent:'Tidak ada fungsi ditemukan di file ini.'}));m.appendChild(btn('Tutup',close))});return}importUI(t,l)};r.readAsText(f);e.target.value=''});
 
 /* ---------- tombol ---------- */
 $('#bPre').addEventListener('click',presetUI);$('#bFn').addEventListener('click',fnDD);$('#bIE').addEventListener('click',ieUI);
@@ -1704,7 +1709,15 @@ $('#bSet').addEventListener('click',setUI);$('#bUji').addEventListener('click',u
 $('#bMode').textContent=M5?'MQL5':'MQL4';$('#bSave').textContent='Simpan .mq'+(M5?'5':'4');$('#ed').setAttribute('aria-label','Editor '+(M5?'MQL5':'MQL4'));
 function setMode(n){if(n===(M5?5:4)){close();return}S.mode=n;persist();location.reload()}
 $('#bMode').addEventListener('click',function(){modal('Mode bahasa EA',function(m){[[4,'MQL4 - MetaTrader 4 (.mq4)'],[5,'MQL5 - MetaTrader 5 (.mq5, CTrade + Position, akun hedging)']].forEach(function(o){var on=o[0]===(M5?5:4);m.appendChild(el('div',{className:'bt'},[btn(o[1]+(on?'  \u2713':''),function(){setMode(o[0])},on?'ok':'')]))});
-  m.appendChild(el('div',{className:'mu',textContent:'Kode MQL4 dan MQL5 disimpan terpisah. Ganti mode memuat ulang halaman. Tester MQL5 mendukung CTrade (Buy, Sell, BuyStop, SellStop, BuyLimit, SellLimit, PositionClose, PositionModify, OrderDelete) dan fungsi Position*/Order* umum. MqlTradeRequest dan handle indikator (iMA + CopyBuffer) belum didukung.'}));m.appendChild(btn('Batal',close))})});$('#bLog').addEventListener('click',logUI);
+  m.appendChild(el('div',{className:'mu',textContent:'Kode MQL4 dan MQL5 disimpan terpisah. Ganti mode memuat ulang halaman. Tester MQL5 mendukung CTrade (Buy, Sell, BuyStop, SellStop, BuyLimit, SellLimit, PositionClose, PositionModify, OrderDelete) dan fungsi Position*/Order* umum. MqlTradeRequest dan handle indikator (iMA + CopyBuffer) belum didukung.'}));m.appendChild(el('div',{className:'bt'},[btn('Konversi kode editor ke MQL'+(M5?'4':'5'),function(){convUI(cm.getValue(),'Kode editor')})]));m.appendChild(el('div',{className:'bt'},[btn('Konversi dari file .mq4 / .mq5...',function(){close();$('#fileConv').click()})]));m.appendChild(btn('Batal',close))})});
+function convUI(src,label){var r=CONV.convert(src),t=r.to,er=[];MQL.setMode(t);try{er=MQL.check(r.code)}catch(x){}MQL.setMode(M5?5:4);
+  modal('Hasil konversi ke MQL'+t,function(m){
+    m.appendChild(el('div',{className:'mu',textContent:label+' - pemeriksa tester: '+(er.length?er.length+' peringatan/kesalahan (bisa jadi fungsi yang belum didukung tester)':'tidak ada kesalahan')}));
+    var ta=el('textarea',{value:r.code,readOnly:true});ta.id='convOut';ta.style.cssText='width:100%;height:230px;background:#0f151d;color:inherit;border:1px solid #2a3646;border-radius:8px;font:12px monospace;padding:8px;box-sizing:border-box';m.appendChild(ta);
+    r.notes.forEach(function(n){m.appendChild(el('div',{className:'mu',textContent:'\u2022 '+n}))});
+    m.appendChild(el('div',{className:'mu',textContent:'"Pakai di editor" menimpa kode editor MQL'+t+' yang tersimpan dan memuat ulang halaman.'}));
+    m.appendChild(el('div',{className:'bt'},[btn('Salin',function(){ta.select();try{navigator.clipboard.writeText(r.code)}catch(x){document.execCommand('copy')}}),btn('Pakai di editor MQL'+t,function(){S[t===5?'code5':'code']=r.code;S.mode=t;persist();location.reload()},'ok'),btn('Tutup',close)]))})}
+$('#fileConv').addEventListener('change',function(e){var f=e.target.files[0];if(!f)return;e.target.value='';if(/\.ex[45]$/i.test(f.name)){exMsg();return}var r=new FileReader();r.onload=function(){convUI(String(r.result),f.name)};r.readAsText(f)});$('#bLog').addEventListener('click',logUI);
 $('#mb').addEventListener('click',function(){manualAct('buy')});$('#ms').addEventListener('click',function(){manualAct('sell')});$('#mc').addEventListener('click',function(){manualAct('close')});
 var bMan=$('#bMan'),mr=$('#mr');bMan.addEventListener('click',function(){var on=mr.style.display==='none';mr.style.display=on?'flex':'none';bMan.innerHTML=on?'&#9652;':'&#9662;';bMan.setAttribute('aria-label',on?'Sembunyikan order manual':'Tampilkan order manual');draw()});
 var bTb=$('#bTb'),tbEl=document.querySelector('.tb');bTb.addEventListener('click',function(){var hide=tbEl.style.display!=='none';tbEl.style.display=hide?'none':'';bTb.innerHTML=hide?'&#9652;':'&#9662;';bTb.setAttribute('aria-label',hide?'Tampilkan tab bawah':'Sembunyikan tab bawah');draw();if(cm.refresh)cm.refresh()});

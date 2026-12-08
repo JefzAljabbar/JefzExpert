@@ -16,9 +16,14 @@ Editor + tester EA MQL4 / MQL5 di browser (HP). Mode MQL4/MQL5 dipilih lewat tom
 - Slippage kini acak seimbang (rata-rata nol). Model lama (ekstrapolasi gerak tick terakhir) bisa dieksploitasi dengan memilih waktu entri; aktifkan lagi lewat Setelan > "Slippage model lama" = 1.
 - MQL5: CTrade (Buy, Sell, BuyStop/SellStop/BuyLimit/SellLimit, PositionClose, PositionModify, OrderDelete), PositionsTotal/PositionGetTicket/PositionGet*, OrdersTotal/OrderGet*. Belum: MqlTradeRequest, handle indikator (iMA + CopyBuffer), struct.
 
-## EA JefzDaily (terus open, tanpa stop loss)
-- Selalu membuka posisi baru begitu keranjang sebelumnya tertutup; menutup HANYA saat profit (`BasketTPPct`). Balance tidak pernah turun karena order rugi tidak direalisasi.
-- Harga seed adalah random walk tanpa keunggulan statistik. Risikonya pindah ke floating: posisi bisa tertahan rugi lama. Karena itu lot harus kecil terhadap saldo: bawaan `LotPer1000 = 0.002` (lot 0.01 untuk saldo 5000). Di Setelan tester, isi Balance awal 5000.
-- Hasil uji (saldo 5000, lot 0.01, 10 jalur seed x 10 hari): balance tidak turun di 100% hari, tidak ada akun habis. Dengan saldo 1000 dan lot 0.01, 3 dari 10 akun habis dalam 10 hari.
-- Ekuitas (floating) tetap bisa minus di tengah hari; Uji menampilkannya terpisah. Di akun riil, trend panjang searah bisa menghabiskan saldo.
-- `MaxLevels` > 1 mengaktifkan grid; ini jauh lebih berisiko (uji kami: hampir semua akun habis tanpa stop).
+## Konverter MQL4 <-> MQL5 (kode sumber)
+- Tombol mode (MQL4/MQL5) > "Konversi kode editor ..." atau "Konversi dari file .mq4 / .mq5...". Arah dideteksi otomatis. Hasil bisa disalin atau langsung dipakai di editor mode tujuan.
+- Menerjemahkan OrderSend/OrderClose/OrderModify/OrderSelect, getter Order*, Account*, MarketInfo, Bid/Ask/Point/Digits, init/start/deinit (MQL4) dan CTrade, Position*, SymbolInfo*, AccountInfo* (MQL5). Indikator berbasis handle (iMA + CopyBuffer), struct MqlTradeRequest, dan fungsi objek/History tidak otomatis; konverter memberi catatan.
+- Uji: JefzDaily.mq4 -> mq5 dan mq5 -> mq4 menghasilkan angka identik dengan aslinya di tester. Tetap kompilasi hasilnya di MetaEditor.
+- File .ex4/.ex5 tidak bisa diimpor: tester dan konverter hanya bekerja dari kode sumber. Dekompilasi EA terkompilasi tidak didukung.
+
+## EA JefzDaily (3 lapis, TP per lapis, tanpa stop loss)
+- Selalu ada sampai `Layers` posisi terbuka sekaligus (bawaan 3), tiap lapis punya TP sendiri; lapis baru dibuka begitu ada yang tertutup dan harga sudah berjarak `LayerGap`. Order rugi tidak pernah ditutup, jadi balance tidak turun.
+- Harga seed adalah random walk tanpa keunggulan statistik. Risikonya pindah ke floating: lapis yang tersangkut menumpuk, ekuitas bisa turun dalam. Karena itu lot harus kecil terhadap saldo: bawaan `LotPer1000 = 0.001` (lot 0.01 untuk saldo 10000). Di Setelan tester, isi Balance awal 10000.
+- Hasil uji headless (lot 0.01, 8 seed x 15 hari): saldo 10000 -> balance tidak turun 100% hari, tidak ada akun habis, tetapi ekuitas terendah turun sampai sekitar 47% saldo. Saldo 5000 -> 1 dari 8 akun habis. 5 lapis -> 3 dari 10 akun habis.
+- Ekuitas (floating) bisa minus di tengah hari; Uji menampilkannya terpisah. Di akun riil, tren panjang searah bisa menghabiskan saldo.
