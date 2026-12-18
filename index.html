@@ -1562,7 +1562,7 @@ function manualAct(kind){if(busy)return;var lot=parseFloat($('#ml').value);
   if(kind!=='close'&&!(lot>0)){say('Lot tidak valid.','var(--er)');return}
   cut();var a={at:pos,t:kind,lot:lot,sl:Math.max(0,parseFloat($('#msl').value)||0),tp:Math.max(0,parseFloat($('#mtp').value)||0)};acts.push(a);applyAct(a);draw()}
 function kick(){if(loopOn)return;loopOn=true;lastTs=performance.now();acc=0;requestAnimationFrame(frame)}
-function frame(ts){if(!running&&!peg){loopOn=false;draw();return}
+function frame(ts){if(!running&&!peg&&!drag){loopOn=false;draw();return}
   if(busy){lastTs=ts;requestAnimationFrame(frame);return}
   var dt=Math.min(ts-lastTs,100);lastTs=ts;acc+=dt/1000*speed;var n=Math.min(Math.floor(acc),300);acc-=n;
   if(tape.length>=172800&&pos>=tape.length){running=false;peg=0;loopOn=false;$('#bPlay').textContent='Play';$('#bPlay').classList.remove('on');say('Rekaman penuh (172800 tick = 2 hari). Tekan Reset untuk mulai lagi.','var(--am)');draw();return}
@@ -1700,8 +1700,8 @@ function ujiUI(){
     m.appendChild(pr);m.appendChild(cv);m.appendChild(out)})}
 var vs=$('#vs');
 function vh(e){if(busy)return;var r=vs.getBoundingClientRect(),u=Math.max(0,Math.min(1,1-(e.clientY-r.top)/r.height)),pg=u>=.97?1:u<=.03?-1:0;
-  thumb(u);if(pg!==peg){peg=pg;if(peg)kick()}if(!pg){var px=W0+u*span();if(running){cut();tgt=px}else manualAdv(px)}}
-vs.addEventListener('pointerdown',function(e){drag=true;setAuto(false);try{vs.setPointerCapture(e.pointerId)}catch(x){}vh(e)});
+  thumb(u);if(pg!==peg){peg=pg;if(peg)kick()}if(!pg){cut();tgt=W0+u*span()}}
+vs.addEventListener('pointerdown',function(e){drag=true;setAuto(false);try{vs.setPointerCapture(e.pointerId)}catch(x){}vh(e);kick()});
 vs.addEventListener('pointermove',function(e){if(drag)vh(e)});
 function vup(){drag=false;peg=0;draw()}
 vs.addEventListener('pointerup',vup);vs.addEventListener('pointercancel',vup);
