@@ -49,7 +49,11 @@ button:active{background:var(--ln)}
 #spl i{width:48px;height:4px;border-radius:2px;background:var(--mu);pointer-events:none}
 #spl.drag i{background:var(--am)}
 .tb button.on{background:var(--ok);border-color:var(--ok)}
-#bMan{flex:none;min-width:44px;margin-left:auto}
+#bMan{flex:none;min-width:44px}
+#rs{flex:1 1 0;min-width:0;display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#rs::-webkit-scrollbar{display:none}
+#rs>button{flex:0 0 auto}
+.rw button:disabled{opacity:.4}
 .tb button:disabled{opacity:.4}#bUndo,#bRedo{min-width:42px;font-size:18px;padding:0 8px}
 #fdd{position:fixed;z-index:60;min-width:170px;max-width:86vw;max-height:45vh;overflow:auto;background:var(--pn);border:1px solid #3b4d64;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.55)}
 #fdd .fi{padding:11px 14px;border-top:1px solid var(--ln);font:13px ui-monospace,Menlo,Consolas,monospace;color:#8fe8c0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -106,7 +110,7 @@ button:active{background:var(--ln)}
   <canvas id="cq"></canvas>
   <div id="sx"></div><div id="er"></div>
   <div class="rw"><button id="sm">-</button><button id="sp">+</button><select id="ss" aria-label="Langkah (poin)"><option>1</option><option selected>10</option><option>100</option><option>1000</option></select><span class="mu">Kecepatan</span><input id="sv" type="range" min="1" max="200" value="20" aria-label="Kecepatan"><span id="svl" class="mu">20/dtk</span></div>
-  <div class="rw"><button id="bReset">Reset</button><button id="bBack">&laquo; Order</button><button id="bPlay">Play</button><button id="bFwd">Order &raquo;</button><button id="bAuto" class="on">Auto</button><button id="zo">Zoom -</button><button id="zi">Zoom +</button><button id="bSet">Setelan</button><button id="bMan" aria-label="Tampilkan order manual" title="Order manual">&#9662;</button></div>
+  <div class="rw"><div id="rs"><button id="bReset">Reset</button><button id="bBack">&laquo; Order</button><button id="bPlay">Play</button><button id="bFwd">Order &raquo;</button><button id="bAuto">Auto</button><button id="zo">Zoom -</button><button id="zi">Zoom +</button><button id="bSet">Setelan</button></div><button id="bMan" aria-label="Tampilkan order manual" title="Order manual">&#9662;</button></div>
   <div class="rw" id="mr" style="display:none"><input id="ml" type="number" inputmode="decimal" step="0.01" min="0.01" value="0.01" aria-label="Lot manual"><input id="msl" type="number" inputmode="decimal" step="1" min="0" placeholder="SL poin" aria-label="Stop loss (poin)"><input id="mtp" type="number" inputmode="decimal" step="1" min="0" placeholder="TP poin" aria-label="Take profit (poin)"><button id="mb" class="bb">Buy</button><button id="ms" class="bs">Sell</button><button id="mc">Tutup semua</button><button id="bLog">Log</button><button id="bUji" title="Uji beberapa hari dengan harga acak (seed)">Uji</button></div>
 </div>
 <div id="spl" role="separator" aria-label="Geser untuk ubah ukuran"><i></i></div>
@@ -1522,7 +1526,7 @@ ready=true;checkNow();
 var SD={price:3700,spread:200,delay:300,balance:1000,digits:3,point:0.001,contract:100,lotMin:0.01,lotMax:200,lotStep:0.01,stopLevel:0,leverage:500,range:60,ampl:20,period:600,drift:0,pola:'zigzag',seed:1,slipOld:0};
 var sim=Object.assign({},SD,S.sim||{});
 if((S.simv||0)<2){if(S.sim){sim.spread=SD.spread;sim.digits=3;sim.point=0.001;sim.contract=100;sim.lotMin=0.01;sim.lotStep=0.01;sim.lotMax=200;sim.stopLevel=0;if(sim.price===2650)sim.price=SD.price;S.sim=sim}S.simv=2;persist()}
-var eng,prog,tape=[],acts=[],pos=0,eq=[],ghost=null,running=false,auto=true,base={t:0,p:sim.price},speed=20,acc=0,lastTs=0,rw=[0],rs=1,W0=0,zoom=1,peg=0,tgt=null,drag=false,loopOn=false,busy=false,gen=0,pk=0,dd=0;
+var eng,prog,tape=[],acts=[],pos=0,eq=[],ghost=null,running=false,auto=false,base={t:0,p:sim.price},speed=20,acc=0,lastTs=0,rw=[0],rs=1,W0=0,zoom=1,peg=0,tgt=null,drag=false,loopOn=false,busy=false,gen=0,pk=0,dd=0;
 function span(){return sim.range/zoom}
 function cfg(){return Object.assign({sym:'XAUUSDm',t0:1699920000},sim)}
 function rn(){rs=(rs+0x6D2B79F5)|0;var t=Math.imul(rs^(rs>>>15),1|rs);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}
@@ -1552,25 +1556,25 @@ function stats(){return{dd:dd,lot:eng.maxLot,n:eng.nOpen}}
 function f2(x){return (x>=0?'+':'')+x.toFixed(2)}
 function fitWin(force){var s=span(),p=eng.bid;if(force||p<W0+s*.08||p>W0+s*.92)W0=p-s/2}
 function thumb(u){u=Math.max(0,Math.min(1,u));$('#vk').style.top=(1-u)*100+'%'}
-function setAuto(on){auto=on;tgt=null;if(on)base={t:pos,p:eng.bid};$('#bAuto').classList.toggle('on',on)}
+function setAuto(on){auto=on;tgt=null;if(on)base={t:pos,p:eng.bid};$('#bAuto').classList.toggle('on',on);$('#bPlay').disabled=!on;if(!on)kick()}
 function manualAdv(px){if(busy)return;cut();advance(px);draw()}
 function manualAct(kind){if(busy)return;var lot=parseFloat($('#ml').value);
   if(kind!=='close'&&!(lot>0)){say('Lot tidak valid.','var(--er)');return}
   cut();var a={at:pos,t:kind,lot:lot,sl:Math.max(0,parseFloat($('#msl').value)||0),tp:Math.max(0,parseFloat($('#mtp').value)||0)};acts.push(a);applyAct(a);draw()}
 function kick(){if(loopOn)return;loopOn=true;lastTs=performance.now();acc=0;requestAnimationFrame(frame)}
-function frame(ts){if(!running&&!peg){loopOn=false;draw();return}
+function frame(ts){if(!running&&auto&&!peg){loopOn=false;draw();return}
   if(busy){lastTs=ts;requestAnimationFrame(frame);return}
   var dt=Math.min(ts-lastTs,100);lastTs=ts;acc+=dt/1000*speed;var n=Math.min(Math.floor(acc),300);acc-=n;
   if(tape.length>=172800&&pos>=tape.length){running=false;peg=0;loopOn=false;$('#bPlay').textContent='Play';$('#bPlay').classList.remove('on');say('Rekaman penuh (172800 tick = 2 hari). Tekan Reset untuk mulai lagi.','var(--am)');draw();return}
   for(var i=0;i<n;i++){if(peg){cut();W0+=peg*span()*.005;advance(W0+(peg>0?span():0))}else advance(nextPx())}
   if(n)draw();requestAnimationFrame(frame)}
 function play(on){running=on;var b=$('#bPlay');b.textContent=on?'Jeda':'Play';b.classList.toggle('on',on);if(on)kick()}
-function reset(){play(false);peg=0;tape=[];acts=[];pos=0;ghost=null;rw=[0];rs=(sim.seed>>>0)||1;base={t:0,p:sim.price};build(0);fitWin(true);setAuto(true);draw()}
+function reset(){play(false);peg=0;tape=[];acts=[];pos=0;ghost=null;rw=[0];rs=(sim.seed>>>0)||1;base={t:0,p:sim.price};build(0);fitWin(true);setAuto(auto);draw()}
 function back(){if(busy)return;play(false);var ev=eng.ev.filter(function(e){return e<pos});build(ev.length?ev[ev.length-1]:0);fitWin(true);draw()}
 function fwd(){if(busy)return;play(false);var n0=eng.ev.length,i=0;while(i++<5000&&eng.ev.length===n0&&!eng.halt){if(pos>=tape.length&&!auto)break;advance(nextPx())}draw()}
 var rt;function schedule(){clearTimeout(rt);rt=setTimeout(rerun,900)}
 function rerun(){var was=running;play(false);ghost=pos>0?{eq:eq.slice()}:null;
-  buildAsync(pos,function(){fitWin(false);draw();if(was)play(true)})}
+  buildAsync(pos,function(){fitWin(false);draw();if(was||(auto&&pos===0))play(true);if(!auto)kick()})}
 cm.on('change',schedule);
 function applyZoom(z){var c=W0+span()/2;zoom=Math.max(.4,Math.min(5,z));W0=c-span()/2;draw()}
 
@@ -1696,7 +1700,7 @@ function ujiUI(){
     m.appendChild(pr);m.appendChild(cv);m.appendChild(out)})}
 var vs=$('#vs');
 function vh(e){if(busy)return;var r=vs.getBoundingClientRect(),u=Math.max(0,Math.min(1,1-(e.clientY-r.top)/r.height)),pg=u>=.97?1:u<=.03?-1:0;
-  thumb(u);if(pg!==peg){peg=pg;if(peg)kick()}if(!pg){var px=W0+u*span();if(running){cut();tgt=px}else manualAdv(px)}}
+  thumb(u);if(pg!==peg){peg=pg;if(peg)kick()}if(!pg){cut();tgt=W0+u*span()}}
 vs.addEventListener('pointerdown',function(e){drag=true;setAuto(false);try{vs.setPointerCapture(e.pointerId)}catch(x){}vh(e)});
 vs.addEventListener('pointermove',function(e){if(drag)vh(e)});
 function vup(){drag=false;peg=0;draw()}
@@ -1755,7 +1759,7 @@ window.__jz={errs:function(){return errs},check:checkNow,ui:errorsUI,paint:funct
   es.addEventListener('wheel',function(e){e.preventDefault();ta.scrollTop+=e.deltaY;sync()},{passive:false});
   ta.addEventListener('scroll',sync,{passive:true});ta.addEventListener('input',sync);window.addEventListener('resize',sync);
   if(window.ResizeObserver)new ResizeObserver(sync).observe(edbox);setInterval(sync,600);sync()})();
-reset();refresh();
+reset();refresh();play(true);
 
 })();
 </script>
