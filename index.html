@@ -1556,13 +1556,13 @@ function stats(){return{dd:dd,lot:eng.maxLot,n:eng.nOpen}}
 function f2(x){return (x>=0?'+':'')+x.toFixed(2)}
 function fitWin(force){var s=span(),p=eng.bid;if(force||p<W0+s*.08||p>W0+s*.92)W0=p-s/2}
 function thumb(u){u=Math.max(0,Math.min(1,u));$('#vk').style.top=(1-u)*100+'%'}
-function setAuto(on){auto=on;tgt=null;if(on)base={t:pos,p:eng.bid};$('#bAuto').classList.toggle('on',on);$('#bPlay').disabled=!on;if(!on)kick()}
+function setAuto(on){auto=on;tgt=null;if(on)base={t:pos,p:eng.bid};$('#bAuto').classList.toggle('on',on)}
 function manualAdv(px){if(busy)return;cut();advance(px);draw()}
 function manualAct(kind){if(busy)return;var lot=parseFloat($('#ml').value);
   if(kind!=='close'&&!(lot>0)){say('Lot tidak valid.','var(--er)');return}
   cut();var a={at:pos,t:kind,lot:lot,sl:Math.max(0,parseFloat($('#msl').value)||0),tp:Math.max(0,parseFloat($('#mtp').value)||0)};acts.push(a);applyAct(a);draw()}
 function kick(){if(loopOn)return;loopOn=true;lastTs=performance.now();acc=0;requestAnimationFrame(frame)}
-function frame(ts){if(!running&&auto&&!peg){loopOn=false;draw();return}
+function frame(ts){if(!running&&!peg){loopOn=false;draw();return}
   if(busy){lastTs=ts;requestAnimationFrame(frame);return}
   var dt=Math.min(ts-lastTs,100);lastTs=ts;acc+=dt/1000*speed;var n=Math.min(Math.floor(acc),300);acc-=n;
   if(tape.length>=172800&&pos>=tape.length){running=false;peg=0;loopOn=false;$('#bPlay').textContent='Play';$('#bPlay').classList.remove('on');say('Rekaman penuh (172800 tick = 2 hari). Tekan Reset untuk mulai lagi.','var(--am)');draw();return}
@@ -1574,7 +1574,7 @@ function back(){if(busy)return;play(false);var ev=eng.ev.filter(function(e){retu
 function fwd(){if(busy)return;play(false);var n0=eng.ev.length,i=0;while(i++<5000&&eng.ev.length===n0&&!eng.halt){if(pos>=tape.length&&!auto)break;advance(nextPx())}draw()}
 var rt;function schedule(){clearTimeout(rt);rt=setTimeout(rerun,900)}
 function rerun(){var was=running;play(false);ghost=pos>0?{eq:eq.slice()}:null;
-  buildAsync(pos,function(){fitWin(false);draw();if(was||(auto&&pos===0))play(true);if(!auto)kick()})}
+  buildAsync(pos,function(){fitWin(false);draw();if(was||(auto&&pos===0))play(true)})}
 cm.on('change',schedule);
 function applyZoom(z){var c=W0+span()/2;zoom=Math.max(.4,Math.min(5,z));W0=c-span()/2;draw()}
 
@@ -1700,7 +1700,7 @@ function ujiUI(){
     m.appendChild(pr);m.appendChild(cv);m.appendChild(out)})}
 var vs=$('#vs');
 function vh(e){if(busy)return;var r=vs.getBoundingClientRect(),u=Math.max(0,Math.min(1,1-(e.clientY-r.top)/r.height)),pg=u>=.97?1:u<=.03?-1:0;
-  thumb(u);if(pg!==peg){peg=pg;if(peg)kick()}if(!pg){cut();tgt=W0+u*span()}}
+  thumb(u);if(pg!==peg){peg=pg;if(peg)kick()}if(!pg){var px=W0+u*span();if(running){cut();tgt=px}else manualAdv(px)}}
 vs.addEventListener('pointerdown',function(e){drag=true;setAuto(false);try{vs.setPointerCapture(e.pointerId)}catch(x){}vh(e)});
 vs.addEventListener('pointermove',function(e){if(drag)vh(e)});
 function vup(){drag=false;peg=0;draw()}
