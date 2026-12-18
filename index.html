@@ -12,7 +12,7 @@
 :root{--bg:#131a24;--pn:#1b2431;--ln:#2a3646;--tx:#e7ecf3;--mu:#8a97a9;--ok:#2fa57a;--er:#d9475f;--am:#e3a73c}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-body{display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+body{display:flex;flex-direction:column;padding-top:0;padding-bottom:env(safe-area-inset-bottom)}
 button,select,input{font:inherit;color:var(--tx);background:var(--pn);border:1px solid var(--ln);border-radius:9px;min-height:40px;padding:4px 10px}
 button:active{background:var(--ln)}
 :focus-visible{outline:2px solid var(--am)}
@@ -38,12 +38,12 @@ button:active{background:var(--ln)}
 .cm-s-jz{color:#e7ecf3}
 .cm-s-jz .cm-keyword{color:#ff9ac1}.cm-s-jz .cm-type{color:#7cc7ff}.cm-s-jz .cm-builtin{color:#8fe8c0}.cm-s-jz .cm-atom{color:#ffd479}.cm-s-jz .cm-number{color:#ffb86b}.cm-s-jz .cm-string{color:#d4ee9b}.cm-s-jz .cm-comment{color:#9fb0c4;font-style:italic}.cm-s-jz .cm-meta{color:#c9b2ff}.cm-s-jz .cm-def{color:#ffe08a}.cm-s-jz .cm-variable{color:#e7ecf3}.cm-s-jz .cm-variable-2{color:#bcd7ff}.cm-s-jz .cm-variable-3{color:#a8f0d0}.cm-s-jz .cm-operator,.cm-s-jz .cm-qualifier{color:#e7ecf3}.cm-s-jz .cm-bracket{color:#ffd479}
 .brk{background:rgba(227,167,60,.3);outline:1px solid #e3a73c;border-radius:2px}
-#pv{padding:6px 8px;border-bottom:1px solid var(--ln);background:#101722}
+#pv{padding:0 8px 6px;border-bottom:1px solid var(--ln);background:#101722}
 #pv canvas{display:block;width:100%;background:#0f151e;border-radius:8px}
-#pvw{display:flex;gap:6px;height:var(--pvh,170px)}#cv{flex:1;min-width:0;height:100%;touch-action:none}#cq{height:26px;margin-top:4px}
-#vs{width:36px;position:relative;touch-action:none;background:#0f151e;border-radius:8px;flex:none}
+#pvw{display:flex;gap:6px;height:var(--pvh,170px);position:relative}#cv{flex:1;min-width:0;height:100%;touch-action:none}#cq{height:26px;margin-top:4px}
+#vs{width:34px;position:absolute;right:0;top:0;bottom:0;z-index:3;touch-action:none;background:transparent;border-radius:8px}
 #vs::before{content:"";position:absolute;left:50%;top:8px;bottom:8px;width:2px;background:var(--ln);transform:translateX(-50%)}
-#vk{position:absolute;left:3px;right:3px;top:50%;height:24px;border-radius:7px;background:var(--am);transform:translateY(-50%)}
+#vk{position:absolute;left:3px;right:3px;top:50%;height:24px;border-radius:8px;background:rgba(255,255,255,.10);-webkit-backdrop-filter:blur(7px) saturate(1.5);backdrop-filter:blur(7px) saturate(1.5);border:1px solid rgba(255,255,255,.42);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 2px 8px rgba(0,0,0,.35);transform:translateY(-50%)}
 #spl{position:relative;z-index:40;height:18px;display:flex;align-items:center;justify-content:center;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;background:#101722;border-bottom:1px solid var(--ln);flex:none}
 #spl::before{content:"";position:absolute;left:0;right:0;top:-6px;bottom:-14px}
 #spl i{width:48px;height:4px;border-radius:2px;background:var(--mu);pointer-events:none}
@@ -68,7 +68,11 @@ button:active{background:var(--ln)}
 #pv.min canvas,#pv.min .sl,#pv.min #sx{display:none}
 .gr{display:grid;grid-template-columns:1fr 1fr;gap:8px}.gr label{display:block;font-size:12px;color:var(--mu);margin-bottom:2px}.gr input{width:100%}
 #inf{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#ml{width:84px;min-height:36px;flex:none}
+#ml,#msl,#mtp{width:84px;min-height:36px;flex:none}
+#es{position:absolute;right:0;top:0;bottom:0;width:16px;z-index:5;touch-action:none;opacity:.5;transition:opacity .2s}
+#es:hover,#es.drag{opacity:1}
+@media (hover:none){#es{opacity:.16}#es.drag{opacity:.9}}
+#ek{position:absolute;left:3px;right:3px;top:0;min-height:36px;border-radius:7px;background:rgba(255,255,255,.12);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.4)}
 .rw button.bb{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:700}
 .rw button.bs{background:var(--er);border-color:var(--er);color:#fff;font-weight:700}
 #er{color:var(--er);font-size:13px;margin-top:4px;white-space:pre-line}
@@ -102,12 +106,12 @@ button:active{background:var(--ln)}
   <canvas id="cq"></canvas>
   <div id="sx"></div><div id="er"></div>
   <div class="rw"><button id="sm">-</button><button id="sp">+</button><select id="ss" aria-label="Langkah (poin)"><option>1</option><option selected>10</option><option>100</option><option>1000</option></select><span class="mu">Kecepatan</span><input id="sv" type="range" min="1" max="200" value="20" aria-label="Kecepatan"><span id="svl" class="mu">20/dtk</span></div>
-  <div class="rw"><button id="bReset">Reset</button><button id="bBack">&laquo; Order</button><button id="bPlay">Play</button><button id="bFwd">Order &raquo;</button><button id="bAuto" class="on">Auto</button><button id="zo">Zoom -</button><button id="zi">Zoom +</button><button id="bSet">Setelan</button><button id="bLog">Log</button><button id="bUji" title="Uji beberapa hari dengan harga acak (seed)">Uji</button><button id="bMan" aria-label="Tampilkan order manual" title="Order manual">&#9662;</button></div>
-  <div class="rw" id="mr" style="display:none"><input id="ml" type="number" inputmode="decimal" step="0.01" min="0.01" value="0.01" aria-label="Lot manual"><button id="mb" class="bb">Buy</button><button id="ms" class="bs">Sell</button><button id="mc">Tutup semua</button></div>
+  <div class="rw"><button id="bReset">Reset</button><button id="bBack">&laquo; Order</button><button id="bPlay">Play</button><button id="bFwd">Order &raquo;</button><button id="bAuto" class="on">Auto</button><button id="zo">Zoom -</button><button id="zi">Zoom +</button><button id="bSet">Setelan</button><button id="bMan" aria-label="Tampilkan order manual" title="Order manual">&#9662;</button></div>
+  <div class="rw" id="mr" style="display:none"><input id="ml" type="number" inputmode="decimal" step="0.01" min="0.01" value="0.01" aria-label="Lot manual"><input id="msl" type="number" inputmode="decimal" step="1" min="0" placeholder="SL poin" aria-label="Stop loss (poin)"><input id="mtp" type="number" inputmode="decimal" step="1" min="0" placeholder="TP poin" aria-label="Take profit (poin)"><button id="mb" class="bb">Buy</button><button id="ms" class="bs">Sell</button><button id="mc">Tutup semua</button><button id="bLog">Log</button><button id="bUji" title="Uji beberapa hari dengan harga acak (seed)">Uji</button></div>
 </div>
 <div id="spl" role="separator" aria-label="Geser untuk ubah ukuran"><i></i></div>
 <div id="wrap">
-  <div id="edbox"><pre id="lnr" aria-hidden="true"></pre><pre id="hl" aria-hidden="true"></pre><textarea id="ed" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" wrap="off" aria-label="Editor MQL4"></textarea></div>
+  <div id="edbox"><pre id="lnr" aria-hidden="true"></pre><pre id="hl" aria-hidden="true"></pre><textarea id="ed" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" wrap="off" aria-label="Editor MQL4"></textarea><div id="es" aria-label="Slider scroll editor"><div id="ek"></div></div></div>
   <div id="pop"><div id="ph"></div><div id="sg"></div></div>
 </div>
 <div id="st"><span id="inf"></span><span id="msg"></span><button id="bTb" aria-label="Sembunyikan tab bawah" title="Tab bawah">&#9662;</button></div>
@@ -875,8 +879,8 @@ P.step=function(bid){var s=this,a,b;this.last=this.bid;this.bid=this.r(bid);this
   if(!cd)this.m1.push({o:b,h:b,l:b,c:b,v:1,t:this.c.t0+ix*60});else{if(b>cd.h)cd.h=b;if(b<cd.l)cd.l=b;cd.c=b;cd.v++}
   this.o.slice().forEach(function(o){if(o.type<2)return;var hit=o.type===4?a>=o.open:o.type===5?b<=o.open:o.type===2?a<=o.open:b>=o.open;if(hit)s.fill(o)});
   this.o.slice().forEach(function(o){if(o.type>1)return;var buy=o.type===0;
-    if(o.sl&&(buy?b<=o.sl:a>=o.sl))s.close(o,buy?s.slip(b):s.slip(a));
-    else if(o.tp&&(buy?b>=o.tp:a<=o.tp))s.close(o,o.tp)});
+    if(o.sl&&(buy?b<=o.sl:a>=o.sl)){s.say('SL kena #'+o.tk+' @'+o.sl);s.close(o,buy?s.slip(b):s.slip(a))}
+    else if(o.tp&&(buy?b>=o.tp:a<=o.tp)){s.say('TP kena #'+o.tk+' @'+o.tp);s.close(o,o.tp)}});
   if(this.o.length&&this.equity()<=0){this.o.slice().forEach(function(o){if(o.type<2)s.close(o,o.type===0?b:a);else s.del(o.tk)});this.halt=true;this.say('Margin habis: semua posisi ditutup.')}};
 
 /* ---- analisis statis: semua error sekaligus ---- */
@@ -1515,11 +1519,12 @@ function errorsUI(){checkNow();var L=errs.slice();if(rtErr)L.unshift({ln:rtErr.l
 ready=true;checkNow();
 
 /* ===== simulator: preview, slider vertikal, autoplay, order manual ===== */
-var SD={price:2650,spread:150,delay:300,balance:1000,digits:3,point:0.001,contract:100,lotMin:0.01,lotMax:100,lotStep:0.01,stopLevel:0,leverage:500,range:60,ampl:20,period:600,drift:0,pola:'zigzag',seed:1,slipOld:0};
+var SD={price:3700,spread:200,delay:300,balance:1000,digits:3,point:0.001,contract:100,lotMin:0.01,lotMax:200,lotStep:0.01,stopLevel:0,leverage:500,range:60,ampl:20,period:600,drift:0,pola:'zigzag',seed:1,slipOld:0};
 var sim=Object.assign({},SD,S.sim||{});
+if((S.simv||0)<2){if(S.sim){sim.spread=SD.spread;sim.digits=3;sim.point=0.001;sim.contract=100;sim.lotMin=0.01;sim.lotStep=0.01;sim.lotMax=200;sim.stopLevel=0;if(sim.price===2650)sim.price=SD.price;S.sim=sim}S.simv=2;persist()}
 var eng,prog,tape=[],acts=[],pos=0,eq=[],ghost=null,running=false,auto=true,base={t:0,p:sim.price},speed=20,acc=0,lastTs=0,rw=[0],rs=1,W0=0,zoom=1,peg=0,drag=false,loopOn=false,busy=false,gen=0,pk=0,dd=0;
 function span(){return sim.range/zoom}
-function cfg(){return Object.assign({sym:'XAUUSD',t0:1699920000},sim)}
+function cfg(){return Object.assign({sym:'XAUUSDm',t0:1699920000},sim)}
 function rn(){rs=(rs+0x6D2B79F5)|0;var t=Math.imul(rs^(rs>>>15),1|rs);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}
 function path(t){var dr=sim.drift/100*t;
   if(sim.pola==='acak'){while(rw.length<=t)rw.push(rw[rw.length-1]+(rn()-.5)*3.46*sim.ampl/Math.sqrt(sim.period));return rw[t]+dr}
@@ -1534,7 +1539,8 @@ function init(){eng=new MQL.Engine(cfg());eq=[];prog=null;pk=sim.balance;dd=0;rt
   try{prog=MQL.load(cm.getValue(),eng);if(prog.has('OnInit'))prog.run('OnInit');else if(prog.has('init'))prog.run('init')}catch(e){showErr(e);prog=null}}
 function applyAct(a){
   if(a.t==='close'){eng.o.slice().forEach(function(o){if(o.type<2)eng.close(o,o.type===0?eng.slip(eng.bid):eng.slip(eng.ask()));else eng.del(o.tk)});eng.say('Tutup semua (manual)')}
-  else if(eng.send(a.t==='buy'?0:1,a.lot,0,0,0,'manual',0)<0){eng.say('Order manual gagal, kode '+eng.err);say('Order manual gagal, kode '+eng.err,'var(--er)')}}
+  else{var bu=a.t==='buy',ref=bu?eng.ask():eng.bid,pt=sim.point,sl=a.sl>0?eng.r(bu?ref-a.sl*pt:ref+a.sl*pt):0,tp=a.tp>0?eng.r(bu?ref+a.tp*pt:ref-a.tp*pt):0;
+    if(eng.send(bu?0:1,a.lot,0,sl,tp,'manual',0)<0){eng.say('Order manual gagal, kode '+eng.err);say('Order manual gagal, kode '+eng.err,'var(--er)')}}}
 function actsAt(n){acts.forEach(function(a){if(a.at===n)applyAct(a)})}
 function build(to){gen++;busy=false;init();actsAt(0);for(var i=0;i<to;i++){tick(tape[i]);actsAt(i+1)}pos=to}
 function buildAsync(to,done){var my=++gen;busy=true;init();actsAt(0);var i=0;pos=0;
@@ -1550,12 +1556,12 @@ function setAuto(on){auto=on;if(on)base={t:pos,p:eng.bid};$('#bAuto').classList.
 function manualAdv(px){if(busy)return;cut();advance(px);draw()}
 function manualAct(kind){if(busy)return;var lot=parseFloat($('#ml').value);
   if(kind!=='close'&&!(lot>0)){say('Lot tidak valid.','var(--er)');return}
-  cut();var a={at:pos,t:kind,lot:lot};acts.push(a);applyAct(a);draw()}
+  cut();var a={at:pos,t:kind,lot:lot,sl:Math.max(0,parseFloat($('#msl').value)||0),tp:Math.max(0,parseFloat($('#mtp').value)||0)};acts.push(a);applyAct(a);draw()}
 function kick(){if(loopOn)return;loopOn=true;lastTs=performance.now();acc=0;requestAnimationFrame(frame)}
 function frame(ts){if(!running&&!peg){loopOn=false;draw();return}
   if(busy){lastTs=ts;requestAnimationFrame(frame);return}
   var dt=Math.min(ts-lastTs,100);lastTs=ts;acc+=dt/1000*speed;var n=Math.min(Math.floor(acc),300);acc-=n;
-  if(tape.length>=60000&&pos>=tape.length){running=false;peg=0;loopOn=false;$('#bPlay').textContent='Play';$('#bPlay').classList.remove('on');say('Rekaman penuh (60000 tick). Tekan Reset untuk mulai lagi.','var(--am)');draw();return}
+  if(tape.length>=172800&&pos>=tape.length){running=false;peg=0;loopOn=false;$('#bPlay').textContent='Play';$('#bPlay').classList.remove('on');say('Rekaman penuh (172800 tick = 2 hari). Tekan Reset untuk mulai lagi.','var(--am)');draw();return}
   for(var i=0;i<n;i++){if(peg){cut();W0+=peg*span()*.005;advance(W0+(peg>0?span():0))}else advance(nextPx())}
   if(n)draw();requestAnimationFrame(frame)}
 function play(on){running=on;var b=$('#bPlay');b.textContent=on?'Jeda':'Play';b.classList.toggle('on',on);if(on)kick()}
@@ -1564,7 +1570,7 @@ function back(){if(busy)return;play(false);var ev=eng.ev.filter(function(e){retu
 function fwd(){if(busy)return;play(false);var n0=eng.ev.length,i=0;while(i++<5000&&eng.ev.length===n0&&!eng.halt){if(pos>=tape.length&&!auto)break;advance(nextPx())}draw()}
 var rt;function schedule(){clearTimeout(rt);rt=setTimeout(rerun,900)}
 function rerun(){var was=running;play(false);ghost=pos>0?{eq:eq.slice()}:null;
-  buildAsync(pos,function(){fitWin(false);draw();if(was||(auto&&pos===0))play(true)})}
+  buildAsync(pos,function(){fitWin(false);draw();if(was)play(true)})}
 cm.on('change',schedule);
 function applyZoom(z){var c=W0+span()/2;zoom=Math.max(.4,Math.min(5,z));W0=c-span()/2;draw()}
 
@@ -1575,23 +1581,35 @@ function draw(){
   if(W&&H){
     fit(cv,W,H,d);
     g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);
-    var IW=128,aw=Math.max(60,W-IW-10),N=Math.max(8,Math.min(160,Math.round(40/zoom))),cw=(aw-8)/N,nc=Math.max(1,Math.ceil(pos/60));
-    var Y=function(v){return H-6-(v-W0)/s*(H-12)};
+    var PX=62,WE=W-PX,IW=128,aw=Math.max(60,WE-IW-10),N=Math.max(8,Math.min(160,Math.round(40/zoom))),cw=(aw-8)/N,nc=Math.max(1,Math.ceil(pos/60));
+    var Y=function(v){return H-6-(v-W0)/s*(H-12)},dg=sim.digits,p2=function(n){return (n<10?'0':'')+n},hm=function(t){var D=new Date(t*1000);return p2(D.getUTCHours())+':'+p2(D.getUTCMinutes())};
+    var st=[0.01,0.02,0.05,0.1,0.2,0.5,1,2,5,10,20,50,100],gs=st[st.length-1];for(var q=0;q<st.length;q++)if(s/st[q]<=Math.max(3,H/34)){gs=st[q];break}
+    g.font='10px system-ui';g.textBaseline='middle';g.textAlign='right';
+    for(var gv=Math.ceil(W0/gs)*gs;gv<=W0+s;gv+=gs){var gy=Y(gv);g.strokeStyle='rgba(255,255,255,.05)';g.lineWidth=1;g.beginPath();g.moveTo(0,gy);g.lineTo(WE,gy);g.stroke();g.fillStyle='#6f7f93';g.fillText(gv.toFixed(gs<0.1?2:gs<1?1:0===gs%1?0:2),W-4,gy)}
+    g.textAlign='left';
     for(var j=Math.max(0,nc-N);j<nc;j++){var a=tape.slice(j*60,Math.min(pos,j*60+60));if(!a.length)continue;
       var o=a[0],c=a[a.length-1],x=aw-4-(nc-1-j)*cw-cw/2;g.strokeStyle=g.fillStyle=c>=o?'#2fa57a':'#d9475f';
       g.beginPath();g.moveTo(x,Y(Math.max.apply(null,a)));g.lineTo(x,Y(Math.min.apply(null,a)));g.stroke();
       var y1=Y(Math.max(o,c)),y2=Y(Math.min(o,c));g.fillRect(x-cw*.35,y1,cw*.7,Math.max(1,y2-y1))}
+    var ts=N>100?30:N>50?15:N>25?10:5;g.font='10px system-ui';g.textBaseline='bottom';
+    for(var j=Math.max(0,nc-N);j<nc;j++){var tt=eng.c.t0+j*60,x2=aw-4-(nc-1-j)*cw-cw/2;
+      if(tt%86400===0){g.strokeStyle='rgba(227,167,60,.55)';g.lineWidth=1;g.setLineDash([4,3]);g.beginPath();g.moveTo(x2-cw/2,0);g.lineTo(x2-cw/2,H);g.stroke();g.setLineDash([]);var DD=new Date(tt*1000);g.fillStyle='#e3a73c';g.textAlign='left';g.fillText(p2(DD.getUTCDate())+'.'+p2(DD.getUTCMonth()+1)+'.'+DD.getUTCFullYear(),x2-cw/2+3,H-12)}
+      if(j%ts===0){g.fillStyle='#6f7f93';g.textAlign='center';g.fillText(hm(tt),x2,H-1)}}
+    g.textAlign='left';g.textBaseline='middle';g.fillStyle='#8a97a9';g.font='600 11px system-ui';g.fillText('XAUUSDm, M1  Spread '+sim.spread,6,11);
     var tags=[],line=function(v,col,dash,lab,fl,fc){g.strokeStyle=col;g.lineWidth=1;g.setLineDash(dash);g.beginPath();g.moveTo(0,Y(v));g.lineTo(aw,Y(v));g.stroke();g.setLineDash([]);if(lab)tags.push([Y(v),lab,col,fl||'',fc||col])};
     var NM=['Buy','Sell','BuyLmt','SellLmt','BuyStp','SellStp'];
-    eng.o.forEach(function(o){line(o.open,o.type%2===0?'#5aa9ff':'#ff6b81',o.type>1?[5,3]:[],NM[o.type]+' '+o.lots+(o.cmt?' \u00b7 '+(String(o.cmt).length>22?String(o.cmt).slice(0,21)+'\u2026':o.cmt):''),o.type<2?' \u00b7 '+f2(eng.pl(o)):'',o.type<2?(eng.pl(o)<0?'#ff4d4d':'#2fa57a'):null);if(o.sl)line(o.sl,'#9aa8ba',[1,3]);if(o.tp)line(o.tp,'#9aa8ba',[1,3])});
-    line(eng.bid,'#e3a73c',[2,2],eng.bid.toFixed(sim.digits));tags[tags.length-1].push('bid');
+    eng.o.forEach(function(o){line(o.open,o.type%2===0?'#5aa9ff':'#ff6b81',o.type>1?[5,3]:[],NM[o.type]+' '+o.lots+' @'+o.open.toFixed(dg)+(o.cmt?' \u00b7 '+(String(o.cmt).length>10?String(o.cmt).slice(0,9)+'\u2026':o.cmt):''),o.type<2?' \u00b7 '+f2(eng.pl(o)):'',o.type<2?(eng.pl(o)<0?'#ff4d4d':'#2fa57a'):null);var dr=o.type%2===0?1:-1;if(o.sl)line(o.sl,'#ff6b81',[1,3],'SL '+o.sl.toFixed(dg),' \u00b7 '+f2((o.sl-o.open)*dr*o.lots*sim.contract),'#ff8fa0');if(o.tp)line(o.tp,'#2fa57a',[1,3],'TP '+o.tp.toFixed(dg),' \u00b7 '+f2((o.tp-o.open)*dr*o.lots*sim.contract),'#6fd3ae')});
+    line(eng.bid,'#e3a73c',[2,2]);line(eng.ask(),'#ff8a5c',[2,2]);
     g.font='600 11px system-ui';g.textBaseline='middle';var bidY=Y(eng.bid);
-    tags.unshift(tags.pop());tags.forEach(function(t){var y=t[0];
-      var w=g.measureText(t[1]+t[3]).width+10,x=aw-w-2;g.fillStyle='rgba(16,23,34,.92)';g.fillRect(x,y-8,w,16);g.strokeStyle=t[2];g.strokeRect(x+.5,y-7.5,w-1,15);g.fillStyle=t[2];g.textAlign='left';g.fillText(t[1],x+5,y);if(t[3]){g.fillStyle=t[4];g.fillText(t[3],x+5+g.measureText(t[1]).width,y)}});
-    var x0=W-IW,fl=eng.equity()-eng.bal,RH=18;
+    tags.forEach(function(t){var y=t[0];
+      var w=g.measureText(t[1]+t[3]).width+10,x=Math.max(2,aw-w-2);g.fillStyle='rgba(16,23,34,.92)';g.fillRect(x,y-8,w,16);g.strokeStyle=t[2];g.strokeRect(x+.5,y-7.5,w-1,15);g.fillStyle=t[2];g.textAlign='left';g.fillText(t[1],x+5,y);if(t[3]){g.fillStyle=t[4];g.fillText(t[3],x+5+g.measureText(t[1]).width,y)}});
+    var yb=Y(eng.bid),ya=Math.min(Y(eng.ask()),yb-15);g.font='600 11px system-ui';g.textAlign='right';g.textBaseline='middle';
+    [[ya,eng.ask(),'#ff8a5c'],[yb,eng.bid,'#e3a73c']].forEach(function(r){var tx=r[1].toFixed(dg),w=g.measureText(tx).width+8;g.fillStyle=r[2];g.fillRect(W-w-1,r[0]-7.5,w,15);g.fillStyle='#10161f';g.fillText(tx,W-5,r[0])});
+    g.textAlign='left';
+    var x0=WE-IW,fl=eng.equity()-eng.bal,RH=18;
     var rows=[['Floating',f2(fl),fl>=0?'#2fa57a':'#d9475f'],['Balance',eng.bal.toFixed(2),'#e7ecf3'],['Equity',eng.equity().toFixed(2),'#e7ecf3'],['Turun maks',dd>0?'-'+dd.toFixed(2):'0.00',dd>0?'#d9475f':'#8a97a9']].slice(0,Math.max(1,Math.floor((H-4)/RH)));
     g.fillStyle='rgba(16,23,34,.94)';g.fillRect(x0-3,0,IW+3,rows.length*RH+6);
-    rows.forEach(function(r,i){var y=11+i*RH;g.font='12px system-ui';g.textAlign='left';g.fillStyle='#8a97a9';g.fillText(r[0],x0+3,y);g.font='600 12px system-ui';g.textAlign='right';g.fillStyle=r[2];g.fillText(r[1],W-5,y)});
+    rows.forEach(function(r,i){var y=11+i*RH;g.font='12px system-ui';g.textAlign='left';g.fillStyle='#8a97a9';g.fillText(r[0],x0+3,y);g.font='600 12px system-ui';g.textAlign='right';g.fillStyle=r[2];g.fillText(r[1],WE-5,y)});
     var sb=0,ss=0;eng.o.forEach(function(o){if(o.type===0)sb+=eng.pl(o);else if(o.type===1)ss+=eng.pl(o)});
     var by=Math.max(16,Math.min(H-16,bidY)),fx=aw+3;g.font='600 11px system-ui';g.textAlign='left';g.textBaseline='middle';
     [['Buy',sb,by-8],['Sell',ss,by+8]].forEach(function(r){var v=Math.round(r[1]*100)/100,tx=r[0]+' '+f2(v),w=g.measureText(tx).width+8;g.fillStyle='rgba(16,23,34,.94)';g.fillRect(fx,r[2]-7.5,w,15);g.fillStyle=v>0?'#2fa57a':v<0?'#ff4d4d':'#8a97a9';g.fillText(tx,fx+4,r[2])});
@@ -1613,7 +1631,7 @@ function setUI(){modal('Pengaturan simulasi',function(m){var ins={},g=el('div',{
   SF.forEach(function(f){var i=el('input',{type:'number',value:sim[f[0]],step:'any'});i.inputMode='decimal';ins[f[0]]=i;g.appendChild(el('div',{},[el('label',{textContent:f[1]}),i]))});
   var pl=el('select',{});[['zigzag','Pola auto: zigzag'],['acak','Pola auto: acak (seed)']].forEach(function(v){pl.appendChild(el('option',{value:v[0],textContent:v[1]}))});pl.value=sim.pola;pl.style.marginTop='8px';
   m.appendChild(g);m.appendChild(pl);
-  m.appendChild(el('div',{className:'mu',textContent:'Default XAUUSD Exness: 3 digit, point 0.001, kontrak 100. Cek Specification di MT4-mu. Delay: order terisi di harga setelah X ms (kecepatan harga x delay).'}));
+  m.appendChild(el('div',{className:'mu',textContent:'Default XAUUSDm (Exness Standard): 3 digit, point 0.001, kontrak 100 oz, lot 0.01-200, stop level 0, spread tipikal sekitar 0.20 USD = 200 poin (di akun asli spread mengambang; cek Specification di MT4/MT5-mu). Delay: order terisi di harga setelah X ms (kecepatan harga x delay).'}));
   m.appendChild(el('div',{className:'bt'},[btn('Batal',close),btn('Simpan dan reset',function(){SF.forEach(function(f){var v=parseFloat(ins[f[0]].value);if(!isNaN(v))sim[f[0]]=v});sim.pola=pl.value;
     ['point','lotStep','contract','leverage','period','lotMin','lotMax','range','price'].forEach(function(k){if(!(sim[k]>0))sim[k]=SD[k]});sim.digits=Math.max(0,Math.round(sim.digits));S.sim=sim;persist();close();reset()},'ok')]))})}
 function logUI(){modal('Log EA',function(m){var L=eng.log.slice(-80).reverse();if(!L.length)m.appendChild(el('div',{className:'mu',textContent:'Belum ada log.'}));L.forEach(function(x){m.appendChild(el('div',{className:'r',textContent:x}))});m.appendChild(btn('Tutup',close))})}
@@ -1727,7 +1745,17 @@ window.addEventListener('resize',function(){draw();if(cm.refresh)cm.refresh()});
 if(window.ResizeObserver)new ResizeObserver(function(){draw()}).observe(cvEl);
 if(window.navigator&&navigator.serviceWorker&&window.location&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(function(){});
 window.__jz={errs:function(){return errs},check:checkNow,ui:errorsUI,paint:function(){doPaint()},hl:function(c,i){return hlHtml(c,i==null?-1:i,-1,-1,{})},call:callCtx,sig:sigOf,advance:function(n){for(var i=0;i<n;i++)advance(nextPx())},edge:function(dir,n){for(var i=0;i<n;i++){cut();W0+=dir*span()*.005;advance(W0+(dir>0?span():0))}draw()},win:function(){return{W0:W0,span:span(),bid:eng.bid}},zoom:applyZoom,st:function(){return{pos:pos,eq:eq.length,bal:eng.bal,o:eng.o.length,ev:eng.ev.slice(),err:prog?0:1,acts:acts.length,dd:dd}},act:manualAct,busy:function(){return busy},reset:reset,back:back,fwd:fwd,rerun:rerun,manual:function(p){setAuto(false);manualAdv(p)},eng:function(){return eng}};
-reset();refresh();play(true);
+(function(){var es=$('#es'),ek=$('#ek'),dy=null;
+  function sync(){var h=es.clientHeight,sh=ta.scrollHeight;if(!h||sh<=ta.clientHeight+1){es.style.visibility='hidden';return}es.style.visibility='visible';
+    var kh=Math.max(36,Math.round(h*ta.clientHeight/sh)),u=ta.scrollTop/(sh-ta.clientHeight||1);ek.style.height=kh+'px';ek.style.transform='translateY('+Math.round(u*(h-kh))+'px)'}
+  function mv(e){var r=es.getBoundingClientRect(),kh=ek.offsetHeight,tr=r.height-kh,u=tr>0?Math.max(0,Math.min(1,(e.clientY-r.top-dy)/tr)):0;ta.scrollTop=u*(ta.scrollHeight-ta.clientHeight);sync()}
+  es.addEventListener('pointerdown',function(e){e.preventDefault();var kr=ek.getBoundingClientRect();dy=(e.clientY>=kr.top&&e.clientY<=kr.bottom)?e.clientY-kr.top:kr.height/2;es.classList.add('drag');try{es.setPointerCapture(e.pointerId)}catch(x){}mv(e)});
+  es.addEventListener('pointermove',function(e){if(dy!=null)mv(e)});
+  function up(){dy=null;es.classList.remove('drag')}es.addEventListener('pointerup',up);es.addEventListener('pointercancel',up);es.addEventListener('lostpointercapture',up);
+  es.addEventListener('wheel',function(e){e.preventDefault();ta.scrollTop+=e.deltaY;sync()},{passive:false});
+  ta.addEventListener('scroll',sync,{passive:true});ta.addEventListener('input',sync);window.addEventListener('resize',sync);
+  if(window.ResizeObserver)new ResizeObserver(sync).observe(edbox);setInterval(sync,600);sync()})();
+reset();refresh();
 
 })();
 </script>

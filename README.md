@@ -27,3 +27,9 @@ Editor + tester EA MQL4 / MQL5 di browser (HP). Mode MQL4/MQL5 dipilih lewat tom
 - Harga seed adalah random walk tanpa keunggulan statistik. Risikonya pindah ke floating: lapis yang tersangkut menumpuk, ekuitas bisa turun dalam. Karena itu lot harus kecil terhadap saldo: bawaan `LotPer1000 = 0.001` (lot 0.01 untuk saldo 10000). Di Setelan tester, isi Balance awal 10000.
 - Hasil uji headless (lot 0.01, 8 seed x 15 hari): saldo 10000 -> balance tidak turun 100% hari, tidak ada akun habis, tetapi ekuitas terendah turun sampai sekitar 47% saldo. Saldo 5000 -> 1 dari 8 akun habis. 5 lapis -> 3 dari 10 akun habis.
 - Ekuitas (floating) bisa minus di tengah hari; Uji menampilkannya terpisah. Di akun riil, tren panjang searah bisa menghabiskan saldo.
+
+## Riwayat versi
+- **v5 (2026-12-18)**: tester meniru XAUUSDm Exness Standard (digits 3, kontrak 100, lot 0.01-200, spread 200 poin, harga awal 3700, candle M1). Garis Bid/Ask + harga di sumbu kanan (di belakang slider), grid harga, jam dan garis pemisah hari (per hari). SL/TP: input SL/TP (poin) di order manual, garis SL/TP berlabel harga dan estimasi P/L, log saat SL/TP kena. Play default mati. Bagian atas halaman mentok atas. Slider scroll di kanan editor. Tombol Log dan Uji pindah ke baris Buy/Sell (ikut disembunyikan). Knob slider harga bergaya kaca blur transparan.
+- v4 dan sebelumnya: lihat riwayat commit.
+
+Catatan: APK hanya cangkang yang membuka halaman GitHub Pages, jadi update `index.html` tidak perlu build ulang APK.
