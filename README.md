@@ -30,6 +30,7 @@ Editor + tester EA MQL4 / MQL5 di browser (HP). Mode MQL4/MQL5 dipilih lewat tom
 
 ## Riwayat versi
 - **v5 (2026-12-18)**: tester meniru XAUUSDm Exness Standard (digits 3, kontrak 100, lot 0.01-200, spread 200 poin, harga awal 3700, candle M1). Garis Bid/Ask + harga di sumbu kanan (di belakang slider), grid harga, jam dan garis pemisah hari (per hari). SL/TP: input SL/TP (poin) di order manual, garis SL/TP berlabel harga dan estimasi P/L, log saat SL/TP kena. Play default mati. Bagian atas halaman mentok atas. Slider scroll di kanan editor. Tombol Log dan Uji pindah ke baris Buy/Sell (ikut disembunyikan). Knob slider harga bergaya kaca blur transparan.
+- **v6 (2026-12-18)**: mode manual ikut kecepatan slider (saat Play jalan, geser slider harga hanya menetapkan target, tick maju sesuai kecepatan). Tombol tampil/sembunyi order manual dipaku di kanan baris Zoom/Setelan. Warna status bar APK = background halaman (#131a24); perlu build APK ulang lewat Actions (Run workflow), signature tetap sama sehingga bisa update tanpa uninstall.
 - v4 dan sebelumnya: lihat riwayat commit.
 
 Catatan: APK hanya cangkang yang membuka halaman GitHub Pages, jadi update `index.html` tidak perlu build ulang APK.

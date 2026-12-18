@@ -49,7 +49,7 @@ button:active{background:var(--ln)}
 #spl i{width:48px;height:4px;border-radius:2px;background:var(--mu);pointer-events:none}
 #spl.drag i{background:var(--am)}
 .tb button.on{background:var(--ok);border-color:var(--ok)}
-#bMan{flex:none;min-width:44px}
+#bMan{flex:none;min-width:44px;margin-left:auto}
 .tb button:disabled{opacity:.4}#bUndo,#bRedo{min-width:42px;font-size:18px;padding:0 8px}
 #fdd{position:fixed;z-index:60;min-width:170px;max-width:86vw;max-height:45vh;overflow:auto;background:var(--pn);border:1px solid #3b4d64;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.55)}
 #fdd .fi{padding:11px 14px;border-top:1px solid var(--ln);font:13px ui-monospace,Menlo,Consolas,monospace;color:#8fe8c0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1522,7 +1522,7 @@ ready=true;checkNow();
 var SD={price:3700,spread:200,delay:300,balance:1000,digits:3,point:0.001,contract:100,lotMin:0.01,lotMax:200,lotStep:0.01,stopLevel:0,leverage:500,range:60,ampl:20,period:600,drift:0,pola:'zigzag',seed:1,slipOld:0};
 var sim=Object.assign({},SD,S.sim||{});
 if((S.simv||0)<2){if(S.sim){sim.spread=SD.spread;sim.digits=3;sim.point=0.001;sim.contract=100;sim.lotMin=0.01;sim.lotStep=0.01;sim.lotMax=200;sim.stopLevel=0;if(sim.price===2650)sim.price=SD.price;S.sim=sim}S.simv=2;persist()}
-var eng,prog,tape=[],acts=[],pos=0,eq=[],ghost=null,running=false,auto=true,base={t:0,p:sim.price},speed=20,acc=0,lastTs=0,rw=[0],rs=1,W0=0,zoom=1,peg=0,drag=false,loopOn=false,busy=false,gen=0,pk=0,dd=0;
+var eng,prog,tape=[],acts=[],pos=0,eq=[],ghost=null,running=false,auto=true,base={t:0,p:sim.price},speed=20,acc=0,lastTs=0,rw=[0],rs=1,W0=0,zoom=1,peg=0,tgt=null,drag=false,loopOn=false,busy=false,gen=0,pk=0,dd=0;
 function span(){return sim.range/zoom}
 function cfg(){return Object.assign({sym:'XAUUSDm',t0:1699920000},sim)}
 function rn(){rs=(rs+0x6D2B79F5)|0;var t=Math.imul(rs^(rs>>>15),1|rs);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}
@@ -1546,13 +1546,13 @@ function build(to){gen++;busy=false;init();actsAt(0);for(var i=0;i<to;i++){tick(
 function buildAsync(to,done){var my=++gen;busy=true;init();actsAt(0);var i=0;pos=0;
   (function chunk(){if(my!==gen)return;var t0=Date.now();while(i<to&&Date.now()-t0<12){tick(tape[i]);i++;actsAt(i)}pos=i;if(i<to)setTimeout(chunk,0);else{busy=false;if(done)done()}})()}
 function advance(px){var rp=pos<tape.length;if(rp)px=tape[pos];else tape.push(px);tick(px);pos++;if(rp)actsAt(pos)}
-function nextPx(){return pos<tape.length?tape[pos]:(auto?autoPx(pos):eng.bid)}
+function nextPx(){return pos<tape.length?tape[pos]:(auto?autoPx(pos):(tgt!=null?tgt:eng.bid))}
 function cut(){acts=acts.filter(function(a){return a.at<=pos});if(pos<tape.length){tape.length=pos;eq.length=pos;recalc()}}
 function stats(){return{dd:dd,lot:eng.maxLot,n:eng.nOpen}}
 function f2(x){return (x>=0?'+':'')+x.toFixed(2)}
 function fitWin(force){var s=span(),p=eng.bid;if(force||p<W0+s*.08||p>W0+s*.92)W0=p-s/2}
 function thumb(u){u=Math.max(0,Math.min(1,u));$('#vk').style.top=(1-u)*100+'%'}
-function setAuto(on){auto=on;if(on)base={t:pos,p:eng.bid};$('#bAuto').classList.toggle('on',on)}
+function setAuto(on){auto=on;tgt=null;if(on)base={t:pos,p:eng.bid};$('#bAuto').classList.toggle('on',on)}
 function manualAdv(px){if(busy)return;cut();advance(px);draw()}
 function manualAct(kind){if(busy)return;var lot=parseFloat($('#ml').value);
   if(kind!=='close'&&!(lot>0)){say('Lot tidak valid.','var(--er)');return}
@@ -1696,7 +1696,7 @@ function ujiUI(){
     m.appendChild(pr);m.appendChild(cv);m.appendChild(out)})}
 var vs=$('#vs');
 function vh(e){if(busy)return;var r=vs.getBoundingClientRect(),u=Math.max(0,Math.min(1,1-(e.clientY-r.top)/r.height)),pg=u>=.97?1:u<=.03?-1:0;
-  thumb(u);if(pg!==peg){peg=pg;if(peg)kick()}if(!pg)manualAdv(W0+u*span())}
+  thumb(u);if(pg!==peg){peg=pg;if(peg)kick()}if(!pg){var px=W0+u*span();if(running){cut();tgt=px}else manualAdv(px)}}
 vs.addEventListener('pointerdown',function(e){drag=true;setAuto(false);try{vs.setPointerCapture(e.pointerId)}catch(x){}vh(e)});
 vs.addEventListener('pointermove',function(e){if(drag)vh(e)});
 function vup(){drag=false;peg=0;draw()}

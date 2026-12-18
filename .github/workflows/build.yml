@@ -63,6 +63,11 @@ jobs:
           JSON
           npx cap add android
           npx cap sync android
+          # warna status bar = warna background halaman (#131a24)
+          for S in android/app/src/main/res/values/styles.xml; do
+            sed -i 's|</style>|    <item name="android:statusBarColor">#131a24</item>\n    <item name="android:windowLightStatusBar">false</item>\n</style>|' "$S"
+            cat "$S"
+          done
           VC=$(( $(date +%s) / 60 ))
           sed -i "s/versionCode 1/versionCode $VC/; s/versionName \"1.0\"/versionName \"1.0.$VC\"/" android/app/build.gradle
           grep -n "versionCode" android/app/build.gradle
